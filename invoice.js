@@ -79,15 +79,20 @@
     if (db) db.onclick = function () {
       db.disabled = true; db.textContent = 'بنجهّز الـPDF...';
       loadPdfLib(function (err) {
-        if (err || !window.html2pdf) { db.disabled = false; db.textContent = 'التحميل مش متاح، جرّب الطباعة'; return; }
+        if (err || !window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) { db.disabled = false; db.textContent = 'التحميل مش متاح، جرّب الطباعة'; return; }
         var el = $('#invcard');
-        window.html2pdf().set({
-          margin: 8,
-          filename: 'Lamma-Invoice-' + curId + '.pdf',
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(el).save().then(function () { db.disabled = false; db.textContent = 'تحميل PDF'; }).catch(function () { db.disabled = false; db.textContent = 'تحميل PDF'; });
+        window.html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }).then(function (canvas) {
+          try {
+            var img = canvas.toDataURL('image/jpeg', 0.92);
+            var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            var maxW = 194, maxH = 281, ratio = canvas.height / canvas.width;
+            var w = maxW, h = w * ratio;
+            if (h > maxH) { h = maxH; w = h / ratio; }
+            pdf.addImage(img, 'JPEG', (210 - w) / 2, 8, w, h);
+            pdf.save('Lamma-Invoice-' + curId + '.pdf');
+            db.disabled = false; db.textContent = 'تحميل PDF';
+          } catch (e) { db.disabled = false; db.textContent = 'التحميل مش متاح، جرّب الطباعة'; }
+        }).catch(function () { db.disabled = false; db.textContent = 'التحميل مش متاح، جرّب الطباعة'; });
       });
     };
   }
