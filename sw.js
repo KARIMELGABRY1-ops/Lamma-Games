@@ -1,6 +1,6 @@
 /* لمّة جيمز — service worker. ممنوع يلمس أي طلب أو API. */
-const V = 'lg-v5-1';
-const CORE = ['./', './index.html', './style.css', './app.js', './auth.js', './theme.js', './pwa.js', './config.js', './products.json', './manifest.json', './assets/favicon.png', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
+const V = 'lg-v6-0';
+const CORE = ['./', './index.html', './style.css', './app.js', './auth.js', './theme.js', './pwa.js','./extra.js', './config.js', './products.json', './manifest.json', './assets/favicon.png', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
