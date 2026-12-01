@@ -5,7 +5,7 @@ let P=[],cart={};try{cart=JSON.parse(localStorage.lg_cart||'{}')}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.append(toastEl);let tt;const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)};
 const bump=()=>{const b=$('#cartBtn');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')};
-const save=()=>{localStorage.lg_cart=JSON.stringify(cart);$('#cn').textContent=Object.values(cart).reduce((a,b)=>a+b,0);renderCart()};
+const save=()=>{localStorage.lg_cart=JSON.stringify(cart);const n=Object.values(cart).reduce((a,b)=>a+b,0);$('#cn').textContent=n;$('#tcn').textContent=n||'';renderCart()};
 const pre=p=>p.status=='preorder';
 const openDlg=()=>{dlg.showModal();const h=dlg.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 const XB='<button class="x" aria-label="إغلاق">✕</button>';
@@ -18,35 +18,46 @@ function tile(p,big){const s=document.createElement('div');s.className='stage';
  return s}
 const badge=p=>`<span class="bdg${pre(p)?' pre':''}">${pre(p)?'طلب مسبق':num(p.cards)+' كارت'}</span>`;
 
-/* ---- grid ---- */
+/* ---- cards ---- */
+const cover=p=>p.img?`<a class="stage cover" href="#${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"><span class="mini" data-faces="${p.faces||''}"></span></a>`:'';
+function card(p){const c=document.createElement('article');c.className='card glass';
+ if(p.img)c.insertAdjacentHTML('afterbegin',cover(p));else{const s=tile(p);s.onclick=()=>location.hash=p.id;c.append(s)}
+ c.insertAdjacentHTML('beforeend',`<div class="meta"><div><div class="name">${esc(p.name)}</div><div class="sub">${esc(p.line||'')}</div></div>${badge(p)}</div><div class="meta"><span class="price">${egp(p.price)}</span><button class="btn dark">${pre(p)?'احجز نسختك':'أضف للسلة'}</button></div>`);
+ c.querySelector('button').onclick=()=>{cart[p.id]=(cart[p.id]||0)+1;save();bump();toast('اتضافت للسلة: '+p.name)};return c}
 function grid(f=''){const g=$('#grid');g.innerHTML='';
- P.filter(p=>!f||p.name.includes(f)||p.desc.includes(f)).forEach(p=>{const c=document.createElement('article');c.className='card glass';c.id=p.id;c.append(tile(p));
-  c.insertAdjacentHTML('beforeend',`<div class="meta"><div><div class="name">${esc(p.name)}</div><div class="sub">${esc(p.line||'')}</div></div>${badge(p)}</div><div class="meta"><span class="price">${egp(p.price)}</span><button class="btn dark">${pre(p)?'احجز نسختك':'أضف للسلة'}</button></div>`);
-  c.querySelector('.stage').onclick=()=>show(p);c.querySelector('button').onclick=()=>{cart[p.id]=(cart[p.id]||0)+1;save();bump();toast('اتضافت للسلة: '+p.name)};g.append(c)});
+ P.filter(p=>!f||p.name.includes(f)||p.desc.includes(f)).forEach(p=>g.append(card(p)));
  if(!g.children.length)g.innerHTML='<p class="empty">مفيش لعبة بالاسم ده.</p>'}
-$('#q').oninput=e=>grid(e.target.value.trim());
+$('#q').oninput=e=>{grid(e.target.value.trim());mountMinis()};
+function feat(){const p=P.find(x=>x.featured)||P[0];if(!p)return;const f=$('#feat');f.innerHTML='';const c=card(p),w=document.createElement('div');w.className='fi';c.querySelectorAll('.meta').forEach(x=>w.append(x));c.append(w);f.append(c)}
 
-/* ---- product detail ---- */
-function show(p){let q=1;dlg.innerHTML=`<div class="in">${XB}<div id="ds"></div><div class="meta"><h2 style="margin:0">${esc(p.name)}</h2>${badge(p)}</div><div class="sub">${esc(p.line||'')}</div>
+/* ---- product page + 3D box ---- */
+let boxCtl=null,minis=[];
+const killMinis=()=>{minis.forEach(m=>m.dispose());minis=[];document.querySelectorAll('.cover.live').forEach(c=>c.classList.remove('live'))};
+const weakDev=()=>(navigator.deviceMemory&&navigator.deviceMemory<=1)||/[?&]flat\b/.test(location.search)||still;
+function mountMinis(){killMinis();return;if(weakDev())return;const els=[...document.querySelectorAll('.mini[data-faces]')].filter(e=>e.dataset.faces&&e.closest('.cover').offsetParent);if(!els.length)return;
+ loadScript('assets/three.min.js').then(()=>loadScript('assets/box.js')).then(()=>{els.slice(0,3).forEach(e=>{if(!e.isConnected||!e.closest('.cover').offsetParent)return;const m=window.mountBox(e,e.dataset.faces,{sway:1});if(m){minis.push(m);e.closest('.cover').classList.add('live')}})}).catch(()=>{})}
+function loadScript(src){return new Promise((ok,no)=>{if(window.THREE&&window.mountBox)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+function renderPP(p){if(boxCtl){boxCtl.dispose();boxCtl=null}let q=1;const el=$('#pg-pp');
+ el.innerHTML=`<a class="back" href="#games">‹ كل الألعاب</a><div class="ppg"><div class="ppviz glass" id="viz">${p.img?`<img class="flat" id="flat" src="${p.img}" alt="${esc(p.name)}"><div id="box3d" class="box3d"></div><p class="hint" id="hint">اسحب بصباعك علشان تلف العلبة</p>`:''}</div>
+ <div class="ppi glass"><div class="meta" style="margin-top:0"><h1 class="ppt">${esc(p.name)}</h1>${badge(p)}</div>${p.tag?`<div class="tag">${esc(p.tag)}</div>`:''}
  ${pre(p)?'<p class="note"><b>طلب مسبق:</b> اللعبة لسه مش جاهزة للشحن، وهنأكد معاك موعد التسليم لما يتحدد.</p>':''}
+ <p class="desc">${esc(p.desc)}</p>${p.players?`<div class="specs"><span>${esc(p.players)}</span><span>${esc(p.time)}</span><span>${esc(p.age)}</span><span>${num(p.cards)} كارت</span></div>`:''}
  <div class="meta"><span class="price">${egp(p.price)}</span><div class="q"><button class="p" id="qp" aria-label="زيادة">+</button><span id="qv">1</span><button id="qm" aria-label="نقص">−</button></div></div>
- <p class="desc">${esc(p.desc)}</p>${p.players?`<div class="specs"><span>${esc(p.players)}</span><span>${esc(p.time)}</span><span>${esc(p.age)}</span></div>`:''}<button class="btn wide" id="add">${pre(p)?'احجز نسختك':'أضف للسلة'}</button></div>`;
- $('#ds').append(tile(p,1));closeX();
+ <button class="btn wide" id="add">${pre(p)?'احجز نسختك':'أضف للسلة'}</button><a class="btn ghost wide" href="#cart">افتح السلة</a></div></div>`;
+ if(!p.img){$('#viz').append(tile(p,1))}
  $('#qp').onclick=()=>$('#qv').textContent=q=Math.min(20,q+1);$('#qm').onclick=()=>$('#qv').textContent=q=Math.max(1,q-1);
- $('#add').onclick=()=>{cart[p.id]=(cart[p.id]||0)+q;save();bump();dlg.close();toast('اتضافت للسلة: '+p.name);openCart()};openDlg()}
+ $('#add').onclick=e=>{cart[p.id]=(cart[p.id]||0)+q;save();bump();toast('اتضافت للسلة: '+p.name);const b=e.currentTarget;b.textContent='اتضافت ✓';setTimeout(()=>b.textContent=pre(p)?'احجز نسختك':'أضف للسلة',1400)};
+ if(p.faces&&!still||p.faces){const weak=(navigator.deviceMemory&&navigator.deviceMemory<=1)||/[?&]flat\b/.test(location.search);if(!weak)loadScript('assets/three.min.js').then(()=>loadScript('assets/box.js')).then(()=>{if(location.hash.slice(1)!=p.id)return;boxCtl=window.mountBox($('#box3d'),p.faces,{still});if(boxCtl){$('#viz').classList.add('live')}}).catch(()=>{})}}
 
 /* ---- cart ---- */
-const cartEl=$('#cart');
-const openCart=()=>cartEl.classList.add('open');
-$('#cartBtn').onclick=$('#tcart').onclick=()=>cartEl.classList.toggle('open');$('#cx').onclick=()=>cartEl.classList.remove('open');
 const lines=()=>Object.entries(cart).map(([i,q])=>({p:P.find(x=>x.id==i),q})).filter(l=>l.p);
 function renderCart(){if(!P.length)return;const L=lines();
- $('#items').innerHTML=L.length?L.map(({p,q})=>`<div class="it"><span>${esc(p.name)}${pre(p)?' <span class="bdg pre">طلب مسبق</span>':''}</span><span class="q"><button class="p" data-i="${p.id}" data-d="1" aria-label="زيادة">+</button>${q}<button data-i="${p.id}" data-d="-1" aria-label="نقص">−</button></span><b>${egp(p.price*q)}</b></div>`).join(''):'<p class="empty">السلة فاضية. اختار لعبة وضيفها.</p>';
+ $('#items').innerHTML=L.length?L.map(({p,q})=>`<div class="it"><span>${esc(p.name)}${pre(p)?' <span class="bdg pre">طلب مسبق</span>':''}</span><span class="q"><button class="p" data-i="${p.id}" data-d="1" aria-label="زيادة">+</button>${q}<button data-i="${p.id}" data-d="-1" aria-label="نقص">−</button></span><b>${egp(p.price*q)}</b></div>`).join(''):'<p class="empty">السلة فاضية.</p><a class="btn" href="#games">شوف الألعاب</a>';
  const sub=L.reduce((a,l)=>a+l.p.price*l.q,0),np=L.filter(l=>pre(l.p)).length,na=L.length-np;
  $('#sum').innerHTML=L.length?`<div class="sumr"><span>المنتجات</span><b>${egp(sub)}</b></div><p class="note">الشحن بيتحسب في خطوة الدفع حسب المحافظة.</p>${np?`<p class="note"><b>ملحوظة:</b> ${na?'الألعاب المتاحة هتتشحن، والطلب المسبق هيتشحن لما يجهز.':'كل الطلب ده طلب مسبق، هنأكد معاك موعد الشحن لما يتحدد.'}</p>`:''}`:'';
  $('#go').style.display=L.length?'':'none'}
 $('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];save()};
-$('#go').onclick=()=>{cartEl.classList.remove('open');checkout()};
+$('#go').onclick=()=>checkout();
 
 /* ---- checkout ---- */
 function checkout(){const L=lines();if(!L.length)return;
@@ -88,7 +99,7 @@ try{const l=JSON.parse(localStorage.lg_orders||'[]').pop();if(l)$('#tid').value=
 $('#waf').href='https://wa.me/'+C.wa;
 
 /* ---- chat ---- */
-const chat=$('#chat'),msgs=$('#msgs');let cid=localStorage.lg_cid||(localStorage.lg_cid='C'+Math.random().toString(36).slice(2,10)),pend=0,poll;
+const msgs=$('#msgs');let cid=localStorage.lg_cid||(localStorage.lg_cid='C'+Math.random().toString(36).slice(2,10)),pend=0,poll;
 const say=(t,u)=>{const d=document.createElement('div');d.className='m'+(u?' u':'');d.textContent=t;msgs.append(d);msgs.scrollTop=1e9};
 const norm=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 function auto(t){const n=norm(t);
@@ -100,27 +111,31 @@ function auto(t){const n=norm(t);
  if(/(تتبع|طلبي|اوردر|طلب)/.test(n)&&/(فين|تتبع|حاله|حالة)/.test(n))return 'تقدر تتبع طلبك من قسم "تتبع طلبي" برقم الطلب اللي ظهرلك بعد الإرسال.';
  if(/(الالعاب|عندكم|متاح|ايه اللي)/.test(n))return 'عندنا: '+P.map(p=>`${p.name} (${egp(p.price)})`).join('، ')+'.';
  return null}
-const scrim=document.createElement('div');scrim.className='scrim';document.body.append(scrim);scrim.onclick=()=>{chat.hidden=true;scrim.classList.remove('on')};
-$('#chatFab').onclick=$('#tchat').onclick=()=>{chat.hidden=!chat.hidden;scrim.classList.toggle('on',!chat.hidden);if(!msgs.children.length)say('أهلاً! اسألني عن الأسعار والشحن والدفع. لو سؤالك مش عندي هبعته لفريق لمّة ونرد عليك هنا.');if(pend)startPoll()};
-$('#chx').onclick=()=>{chat.hidden=true;scrim.classList.remove('on')};
+const greet=()=>{if(!msgs.children.length)say('أهلاً! اسألني عن الأسعار والشحن والدفع. لو سؤالك مش عندي هبعته لفريق لمّة ونرد عليك هنا.');if(pend)startPoll()};
 $('#cf').onsubmit=async e=>{e.preventDefault();const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';say(t,1);const a=auto(t);if(a)return say(a);
  if(!C.api)return say('الشات مع الفريق لسه مش متفعل.');
  try{const r=await(await fetch(C.api,{method:'POST',body:JSON.stringify({action:'chat',cid,text:t,who:''})})).json();
   if(!r.ok)return say(r.error=='limit'?'بعتّ كذا سؤال، استنى الرد وبعدين كمّل.':'حصلت مشكلة. جرّب تاني.');
   say('وصل سؤالك للفريق. هنرد عليك هنا خلال دقايق، وممكن ياخد وقت لو إحنا مش متاحين.');pend++;startPoll()}catch(x){say('حصلت مشكلة. جرّب تاني.')}};
 const seen=new Set(JSON.parse(localStorage.lg_seen||'[]'));
-function startPoll(){clearInterval(poll);if(!C.api)return;const go=async()=>{if(chat.hidden)return;try{const r=await(await fetch(C.api+'?action=chat_poll&cid='+cid)).json();(r.replies||[]).forEach(x=>{const k=x.q+'|'+x.a;if(!seen.has(k)){seen.add(k);localStorage.lg_seen=JSON.stringify([...seen]);say(x.a);pend=Math.max(0,pend-1)}});if(!pend)clearInterval(poll)}catch(e){}};go();poll=setInterval(go,20000)}
+function startPoll(){clearInterval(poll);if(!C.api)return;const go=async()=>{if(location.hash!='#ask')return;try{const r=await(await fetch(C.api+'?action=chat_poll&cid='+cid)).json();(r.replies||[]).forEach(x=>{const k=x.q+'|'+x.a;if(!seen.has(k)){seen.add(k);localStorage.lg_seen=JSON.stringify([...seen]);say(x.a);pend=Math.max(0,pend-1)}});if(!pend)clearInterval(poll)}catch(e){}};go();poll=setInterval(go,20000)}
 
-/* ---- boot ---- */
-fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];grid();save();deep()});
-function deep(){const id=decodeURIComponent(location.hash.slice(1)),p=P.find(x=>x.id==id);if(!p)return;const el=document.getElementById(id);if(el){el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),2500)}setTimeout(()=>show(p),350)}
-addEventListener('hashchange',()=>{deep();document.querySelectorAll('.tab a').forEach(a=>a.classList.toggle('on',a.hash==location.hash))});
+/* ---- router ---- */
+const PAGES=['home','games','about','track','cart','ask'],ALIAS={shop:'games',tracking:'track'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
+let curPg='';
+function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
+ if(pg!='pp'&&boxCtl){boxCtl.dispose();boxCtl=null}
+ if(pg=='pp')renderPP(p);if(pg=='ask')greet();
+ document.querySelectorAll('.page').forEach(s=>{const on=s.id=='pg-'+pg;s.hidden=!on;if(on&&curPg!=k){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
+ const nk=p?'games':pg;document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k==nk));
+ document.title=p?p.name+' · لمّة جيمز':TT[pg];if(pg=='home'||pg=='games')setTimeout(mountMinis,60);else killMinis();if(curPg!=k)scrollTo(0,0);curPg=k;revealScan()}
+addEventListener('hashchange',route);
+fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];grid();feat();save();route()});
 
 /* ---- reveals + motion ---- */
-document.querySelectorAll('.about,.trk,#shop .sec,.srch').forEach(e=>e.classList.add('rv'));
+const revealScan=()=>{};
 const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12}):null;
-document.querySelectorAll('.rv').forEach(e=>io?io.observe(e):e.classList.add('in'));
-const ro=new MutationObserver(()=>document.querySelectorAll('#grid .card:not(.rv)').forEach((c,i)=>{c.classList.add('rv');c.style.transitionDelay=(i*80)+'ms';io?io.observe(c):c.classList.add('in')}));ro.observe($('#grid'),{childList:true});
+const ro=new MutationObserver(()=>document.querySelectorAll('#grid .card:not(.rv),#feat .card:not(.rv)').forEach((c,i)=>{c.classList.add('rv');c.style.transitionDelay=(i*80)+'ms';io?io.observe(c):c.classList.add('in')}));ro.observe($('#grid'),{childList:true});ro.observe($('#feat'),{childList:true});
 window.addEventListener('load',()=>{if(still||!window.gsap)return;
  gsap.from('.hero h1,.hero p,.hero .btn',{y:24,opacity:0,duration:.7,stagger:.12,ease:'power3.out'});
  if(window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);gsap.to('.b1',{y:180,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}});gsap.to('.b2',{y:-160,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}})}});
