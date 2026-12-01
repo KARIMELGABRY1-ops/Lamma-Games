@@ -294,3 +294,36 @@ html[data-th="dark"]{--mut:#C6B9A6}
 .addrcard input{width:auto;margin-top:4px;flex:none}
 .addrcard span{font-size:14px;line-height:1.7}
 .addrcard .note{font-size:12px}
+/* ---- invoice (فاتورة بيع) ---- */
+.inv-card{max-width:680px;margin:0 auto;background:#fff;color:#2A1A0E;border:1px solid #E8D9C6;border-radius:16px;padding:24px}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #C8552B;padding-bottom:12px;margin-bottom:12px}
+.inv-store{font-family:Lalezar,Tajawal,sans-serif;font-size:26px;line-height:1}
+.inv-type{background:#C8552B;color:#fff;border-radius:10px;padding:6px 14px;font-weight:700;font-size:15px}
+.inv-mut{color:#8a7660;font-size:13px}
+.inv-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:12px}
+.inv-parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.inv-party{border:1px solid #E8D9C6;border-radius:12px;padding:10px 12px}
+.inv-party h3{margin:0 0 6px;font-size:14px;color:#C8552B}
+.inv-party p{margin:2px 0;font-size:14px;line-height:1.6}
+.inv-table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+.inv-table th,.inv-table td{border-bottom:1px solid #eee;padding:8px 6px;text-align:right;font-size:14px}
+.inv-table th{background:#FFF3E4;color:#2A1A0E}
+.invpre{display:inline-block;background:#FFF3E4;border:1px solid #E8D9C6;border-radius:8px;padding:1px 8px;font-size:11px;color:#C8552B;margin-right:6px}
+.inv-tots{width:100%;max-width:340px;margin-right:auto;border-collapse:collapse}
+.inv-tots td{padding:6px 4px;font-size:14px;border-bottom:1px dashed #E8D9C6}
+.inv-tots td:last-child{text-align:left;font-weight:700}
+.invgrand td{font-size:17px;font-weight:700;border-top:2px solid #2A1A0E;border-bottom:2px solid #2A1A0E}
+.invdue td{color:#C8552B;font-weight:700}
+.inv-state{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.inv-bar{text-align:center;margin:16px 0 6px}
+.inv-bar svg{max-width:100%;height:64px}
+.inv-actions{max-width:680px;margin:14px auto 0}
+@media (max-width:560px){.inv-parties{grid-template-columns:1fr}.inv-card{padding:16px}}
+@media print{
+  body{background:#fff!important}
+  body *{visibility:hidden}
+  #pg-invoice,#pg-invoice *{visibility:visible}
+  #pg-invoice{position:absolute;top:0;right:0;left:0;display:block!important;padding:0}
+  .inv-card{border:0;border-radius:0;max-width:100%}
+  .noprint{display:none!important}
+}
