@@ -26,7 +26,7 @@
   function orderCard(o) {
     var cur = STAGES.indexOf(o.stage);
     var next = cur >= 0 && cur < STAGES.length - 1 ? STAGES[cur + 1] : '';
-    var inv = C.api + '?action=invoice&id=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone || '');
+    var inv = location.pathname + '#invoice?id=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone || '');
     return '<div class="ord glass" id="so-' + esc(o.id) + '"><div class="ordtop"><b class="ordid">' + esc(o.id) + '</b><span class="pill">' + esc(o.status) + '</span></div>' +
       '<p class="orditems">' + esc(o.items) + ' · <b>' + Number(o.total).toLocaleString('en-US') + ' ج.م</b>' + (o.due ? ' · متبقي ' + Number(o.due).toLocaleString('en-US') + ' ج.م' : '') + '</p>' +
       '<p class="orditems">' + esc(o.name) + ' · <span dir="ltr">' + esc(o.phone) + '</span></p>' +
