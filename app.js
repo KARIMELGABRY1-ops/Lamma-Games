@@ -150,7 +150,7 @@ const PAGES=['home','games','about','track','cart','login','orders','privacy'],A
 let curPg='';
 function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';if(k=='ask'){askShow(1);history.replaceState(null,'','#'+(curPg||'home'));return}k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
  if(pg!='pp'&&boxCtl){boxCtl.dispose();boxCtl=null}
- if(pg=='pp')renderPP(p);
+ if(pg=='pp'){renderPP(p);if(window.LGX)LGX.afterPP(p)}
  document.querySelectorAll('.page').forEach(s=>{const on=s.id=='pg-'+pg;s.hidden=!on;if(on&&curPg!=k){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
  const nk=p?'games':pg;document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k==nk));
  document.title=p?p.name+' · لمّة جيمز':TT[pg];if(pg=='home'||pg=='games')setTimeout(mountMinis,60);else killMinis();if(curPg!=k)scrollTo(0,0);curPg=k;revealScan()}
