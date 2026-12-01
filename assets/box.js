@@ -2,10 +2,10 @@
 window.mountBox=function(el,base,o){
  o=o||{};const T=THREE;let R;
  try{R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});if(!R.getContext())return null}catch(e){return null}
- const W=()=>el.clientWidth||300,H=()=>el.clientHeight||400;
+ const W=()=>el.clientWidth||300,H=()=>el.clientHeight||400;const fit=()=>{const a=W()/H(),k=Math.tan(10*Math.PI/180),dz=Math.max(5.7/k,4.7/(k*a));cam.position.z=o.sway?Math.max(dz*1.45,51*(a>1?1:1)):dz*1.06};
  R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W(),H());R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.NoToneMapping;
  el.append(R.domElement);R.domElement.className='cv';
- const sc=new T.Scene(),cam=new T.PerspectiveCamera(20,W()/H(),.1,200);cam.position.set(0,0,o.sway?51:35);
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(20,W()/H(),.1,200);cam.position.set(0,0,35);fit();
  sc.add(new T.AmbientLight(0xffffff,1));
  const ld=new T.TextureLoader(),aniso=R.capabilities.getMaxAnisotropy();
  const mat=n=>{const t=ld.load(base+n+'.jpg',()=>{ready=1;kick()});t.encoding=T.sRGBEncoding;t.anisotropy=aniso;return new T.MeshBasicMaterial({map:t})};
@@ -41,7 +41,7 @@ window.mountBox=function(el,base,o){
  c.addEventListener('pointerdown',e=>{drag=1;lx=e.clientX;ly=e.clientY;vy=vx=0;c.setPointerCapture(e.pointerId);const h=document.getElementById('hint');if(h)h.classList.add('gone')});
  c.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;vy=dx*.011;vx=dy*.008;ry+=vy;rx+=vx;kick()});
  const up=()=>{drag=0;idle=performance.now();kick()};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);}
- const rs=()=>{R.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix();kick()};addEventListener('resize',rs);
+ const rs=()=>{R.setSize(W(),H());cam.aspect=W()/H();fit();cam.updateProjectionMatrix();kick()};addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,200));const ro=window.ResizeObserver?new ResizeObserver(()=>{if(el.clientWidth&&(R.domElement.width!=Math.round(el.clientWidth*R.getPixelRatio())||R.domElement.height!=Math.round(el.clientHeight*R.getPixelRatio())))rs()}):null;ro&&ro.observe(el);
  const vis=()=>{if(!document.hidden)kick()};document.addEventListener('visibilitychange',vis);
  kick();
- return{open(){openTo=1;kick()},close(){openTo=0;kick()},dispose(){dead=1;cancelAnimationFrame(raf);removeEventListener('resize',rs);document.removeEventListener('visibilitychange',vis);io&&io.disconnect();mats.forEach(m=>{m.map&&m.map.dispose();m.dispose()});extra.forEach(x=>{x.geometry&&x.geometry.dispose();x.material&&(x.material.map&&x.material.map.dispose(),x.material.dispose())});box.geometry.dispose();R.dispose();c.remove()}}};
+ return{open(){openTo=1;kick()},close(){openTo=0;kick()},dispose(){dead=1;ro&&ro.disconnect();cancelAnimationFrame(raf);removeEventListener('resize',rs);document.removeEventListener('visibilitychange',vis);io&&io.disconnect();mats.forEach(m=>{m.map&&m.map.dispose();m.dispose()});extra.forEach(x=>{x.geometry&&x.geometry.dispose();x.material&&(x.material.map&&x.material.map.dispose(),x.material.dispose())});box.geometry.dispose();R.dispose();c.remove()}}};
