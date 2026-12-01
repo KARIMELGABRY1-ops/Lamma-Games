@@ -199,6 +199,16 @@
         return;
       }
       box.innerHTML = r.orders.map(orderCard).join('');
+      box.onclick = function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="#invoice?"]') : null;
+        if (!a) return;
+        var m = (a.getAttribute('href') || '').match(/#invoice\?id=([^&]+)&phone=([^&]+)/);
+        if (!m) return;
+        ev.preventDefault();
+        fetch(C.api + '?action=track&id=' + m[1] + '&phone=' + m[2]).then(function (r) { return r.json(); }).then(function (r) {
+          window.open(location.pathname + '#invoice?id=' + m[1] + (r.ok && r.ivt ? '&ivt=' + encodeURIComponent(r.ivt) : '&phone=' + m[2]), '_blank');
+        }).catch(function () { window.open(a.getAttribute('href'), '_blank'); });
+      };
     }).catch(function () {
       var box = $('#ordlist'); if (box) box.innerHTML = '<p class="empty">حصلت مشكلة في تحميل الطلبات.</p>';
     });
