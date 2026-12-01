@@ -30,24 +30,34 @@ function grid(f=''){const g=$('#grid');g.innerHTML='';
 $('#q').oninput=e=>{grid(e.target.value.trim());mountMinis()};
 function feat(){const p=P.find(x=>x.featured)||P[0];if(!p)return;const f=$('#feat');f.innerHTML='';const c=card(p),w=document.createElement('div');w.className='fi';c.querySelectorAll('.meta').forEach(x=>w.append(x));c.append(w);f.append(c)}
 
+/* ---- deck: open box, fan of cards, gallery ---- */
+function deckUI(p){const o=$('#opn'),w=$('#fanw'),D=p.deck;let on=0;
+ const load=()=>w.querySelectorAll('img[data-s]').forEach(i=>{i.src=i.dataset.s;i.removeAttribute('data-s')});
+ const show=v=>{on=v;if(v){load();setTimeout(()=>w.classList.add('on'),boxCtl&&boxCtl.open?650:0)}else{w.classList.remove('on');w.querySelectorAll('.fc.sel').forEach(c=>c.classList.remove('sel'))}
+  o.textContent=v?'اقفل العلبة':(boxCtl?'افتح العلبة':'شوف الكروت');if(boxCtl){v?boxCtl.open():boxCtl.close()}};
+ o.onclick=()=>show(on?0:1);
+ w.querySelector('.fcs').onclick=e=>{const c=e.target.closest('.fc');if(!c)return;const was=c.classList.contains('sel');w.querySelectorAll('.fc.sel').forEach(x=>x.classList.remove('sel'));if(!was)c.classList.add('sel')};
+ $('#allc').onclick=()=>{dlg.innerHTML=`<div class="in">${XB}<h2>كروت ${esc(p.name)}</h2><div class="cg">${Array.from({length:D.n},(_,i)=>`<img loading="lazy" alt="كارت ${i+1}" src="${D.dir}c-${String(i+1).padStart(2,'0')}.jpg">`).join('')}</div></div>`;closeX();dlg.querySelector('.cg').onclick=e=>{if(e.target.tagName=='IMG')e.target.classList.toggle('zoom')};openDlg()}}
+
 /* ---- product page + 3D box ---- */
 let boxCtl=null,minis=[];
 const killMinis=()=>{minis.forEach(m=>m.dispose());minis=[];document.querySelectorAll('.cover.live').forEach(c=>c.classList.remove('live'))};
 const weakDev=()=>(navigator.deviceMemory&&navigator.deviceMemory<=1)||/[?&]flat\b/.test(location.search)||still;
-function mountMinis(){killMinis();return;if(weakDev())return;const els=[...document.querySelectorAll('.mini[data-faces]')].filter(e=>e.dataset.faces&&e.closest('.cover').offsetParent);if(!els.length)return;
+function mountMinis(){killMinis();if(weakDev())return;const els=[...document.querySelectorAll('.mini[data-faces]')].filter(e=>e.dataset.faces&&e.closest('.cover').offsetParent);if(!els.length)return;
  loadScript('assets/three.min.js').then(()=>loadScript('assets/box.js')).then(()=>{els.slice(0,3).forEach(e=>{if(!e.isConnected||!e.closest('.cover').offsetParent)return;const m=window.mountBox(e,e.dataset.faces,{sway:1});if(m){minis.push(m);e.closest('.cover').classList.add('live')}})}).catch(()=>{})}
 function loadScript(src){return new Promise((ok,no)=>{if(window.THREE&&window.mountBox)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 function renderPP(p){if(boxCtl){boxCtl.dispose();boxCtl=null}let q=1;const el=$('#pg-pp');
- el.innerHTML=`<a class="back" href="#games">‹ كل الألعاب</a><div class="ppg"><div class="ppviz glass" id="viz">${p.img?`<img class="flat" id="flat" src="${p.img}" alt="${esc(p.name)}"><div id="box3d" class="box3d"></div><p class="hint" id="hint">اسحب بصباعك علشان تلف العلبة</p>`:''}</div>
+ el.innerHTML=`<a class="back" href="#games">‹ كل الألعاب</a><div class="ppg"><div class="ppviz glass" id="viz"><div class="vbox">${p.img?`<img class="flat" id="flat" src="${p.img}" alt="${esc(p.name)}"><div id="box3d" class="box3d"></div><p class="hint" id="hint">اسحب بصباعك علشان تلف العلبة</p>`:''}</div>${p.deck?`<div class="vbar"><button class="btn dark" id="opn">افتح العلبة</button></div><div class="fanwrap" id="fanw"><div class="fcs">${p.deck.feature.map((n,i)=>{const k=p.deck.feature.length-1,a=(i-k/2)*8;return `<button class="fc" style="--i:${i};--a:${a}deg" data-n="${n}" aria-label="كارت ${n}"><span class="fci"><img class="fb" alt="" data-s="${p.deck.dir}back.jpg"><img class="ff" alt="" data-s="${p.deck.dir}c-${String(n).padStart(2,'0')}.jpg"></span></button>`}).join('')}</div><p class="fhint">اضغط على أي كارت علشان تقلبه</p><button class="btn ghost" id="allc">شوف كل الكروت (${p.deck.n})</button></div>`:''}</div>
  <div class="ppi glass"><div class="meta" style="margin-top:0"><h1 class="ppt">${esc(p.name)}</h1>${badge(p)}</div>${p.tag?`<div class="tag">${esc(p.tag)}</div>`:''}
  ${pre(p)?'<p class="note"><b>طلب مسبق:</b> اللعبة لسه مش جاهزة للشحن، وهنأكد معاك موعد التسليم لما يتحدد.</p>':''}
  <p class="desc">${esc(p.desc)}</p>${p.players?`<div class="specs"><span>${esc(p.players)}</span><span>${esc(p.time)}</span><span>${esc(p.age)}</span><span>${num(p.cards)} كارت</span></div>`:''}
  <div class="meta"><span class="price">${egp(p.price)}</span><div class="q"><button class="p" id="qp" aria-label="زيادة">+</button><span id="qv">1</span><button id="qm" aria-label="نقص">−</button></div></div>
  <button class="btn wide" id="add">${pre(p)?'احجز نسختك':'أضف للسلة'}</button><a class="btn ghost wide" href="#cart">افتح السلة</a></div></div>`;
  if(!p.img){$('#viz').append(tile(p,1))}
+ if(p.deck)deckUI(p);
  $('#qp').onclick=()=>$('#qv').textContent=q=Math.min(20,q+1);$('#qm').onclick=()=>$('#qv').textContent=q=Math.max(1,q-1);
  $('#add').onclick=e=>{cart[p.id]=(cart[p.id]||0)+q;save();bump();toast('اتضافت للسلة: '+p.name);const b=e.currentTarget;b.textContent='اتضافت ✓';setTimeout(()=>b.textContent=pre(p)?'احجز نسختك':'أضف للسلة',1400)};
- if(p.faces&&!still||p.faces){const weak=(navigator.deviceMemory&&navigator.deviceMemory<=1)||/[?&]flat\b/.test(location.search);if(!weak)loadScript('assets/three.min.js').then(()=>loadScript('assets/box.js')).then(()=>{if(location.hash.slice(1)!=p.id)return;boxCtl=window.mountBox($('#box3d'),p.faces,{still});if(boxCtl){$('#viz').classList.add('live')}}).catch(()=>{})}}
+ if(p.faces&&!still||p.faces){const weak=(navigator.deviceMemory&&navigator.deviceMemory<=1)||/[?&]flat\b/.test(location.search);if(!weak)loadScript('assets/three.min.js').then(()=>loadScript('assets/box.js')).then(()=>{if(location.hash.slice(1)!=p.id)return;boxCtl=window.mountBox($('#box3d'),p.faces,{still,lid:!!p.deck});if(boxCtl){$('#viz').classList.add('live');const ob=$('#opn');if(ob&&ob.textContent=='شوف الكروت')ob.textContent='افتح العلبة';if(ob&&ob.textContent=='اقفل العلبة')boxCtl.open()}}).catch(()=>{})}}
 
 /* ---- cart ---- */
 const lines=()=>Object.entries(cart).map(([i,q])=>({p:P.find(x=>x.id==i),q})).filter(l=>l.p);
