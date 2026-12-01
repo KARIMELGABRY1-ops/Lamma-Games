@@ -13,7 +13,9 @@
   "players": "⁦2–6⁩ لاعبين",
   "time": "⁦15⁩ دقيقة",
   "age": "⁦+8⁩",
-  "tag": "كوشينة الشلة المصرية"
+  "tag": "كوشينة الشلة المصرية",
+  "img": "assets/tarbeeza-front.jpg",
+  "faces": "assets/tarbeeza-"
  },
  {
   "id": "sohobeya",
