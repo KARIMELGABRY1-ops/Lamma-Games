@@ -82,7 +82,7 @@ $('#go').onclick=()=>checkout();
 
 /* ---- checkout ---- */
 function checkout(){const L=lines();if(!L.length)return;
- dlg.innerHTML=`<div class="in">${XB}<h2>إتمام الطلب</h2><form id="f"><label>الاسم<input name="name" required maxlength="80"></label>
+ dlg.innerHTML=`<div class="in">${XB}<h2>إتمام الطلب</h2><p class="acctline" id="acctline"></p><form id="f"><label>الاسم<input name="name" required maxlength="80"></label>
  <label>رقم الموبايل<input name="phone" type="tel" pattern="01[0-9]{9}" inputmode="numeric" placeholder="01xxxxxxxxx" required></label>
  <label>المحافظة<select name="gov" required><option value="">اختار</option>${Object.keys(C.gov).map(g=>`<option>${g}</option>`).join('')}</select></label>
  <label>المدينة / المنطقة<input name="city" required maxlength="80"></label><label>العنوان بالتفصيل<textarea name="address" rows="2" required maxlength="250"></textarea></label>
@@ -92,6 +92,7 @@ function checkout(){const L=lines();if(!L.length)return;
  <ol class="note" style="padding-inline-start:18px;line-height:1.9"><li>حوّل المبلغ بالظبط</li><li>اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل</li><li>ابعت الطلب</li></ol>
  <label>الرقم اللي حوّلت منه<input name="payFrom" type="tel" inputmode="numeric"></label><label>أو صورة التحويل<input name="shot" type="file" accept="image/*"></label></div>
  <p id="err" class="err" role="alert"></p><button class="btn wide">ابعت الطلب</button></form></div>`;closeX();
+ const al=$('#acctline');if(al){if(window.LGAuth&&LGAuth.signed())al.innerHTML='الطلب هيتسجل في حسابك: <b>'+esc(LGAuth.email())+'</b>';else{al.innerHTML='بتطلب كضيف. <a href="#login" id="acctgo">سجّل دخول</a> علشان تلاقي طلباتك بعدين.';const ag=$('#acctgo');if(ag)ag.onclick=()=>dlg.close()}}
  const f=$('#f'),err=m=>$('#err').textContent=m;
  const calc=()=>{const sub=L.reduce((a,l)=>a+l.p.price*l.q,0),g=f.gov.value,ex=(C.delivery.find(d=>d.id==f.delivery.value)||{}).extra||0,fee=g?Math.max(0,(C.gov[g]||0)+ex):0;
   $('#due').textContent=g?egp(sub+fee):egp(sub);$('#tot').textContent=g?`المنتجات ${egp(sub)} + الشحن ${egp(fee)}`:'الشحن بيتحسب بعد اختيار المحافظة';return fee};
@@ -99,7 +100,7 @@ function checkout(){const L=lines();if(!L.length)return;
  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),file=fd.get('shot'),has=file&&file.size;
   if(!fd.get('payFrom')&&!has)return err('اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل.');
   const btn=f.querySelector('button:last-child');btn.disabled=true;btn.classList.add('load');btn.textContent='بيتبعت...';err('');
-  try{const body={...Object.fromEntries([...fd].filter(([k])=>k!='shot')),items:L.map(l=>({id:l.p.id,qty:l.q})),shot:has?await shrink(file):''};
+  try{const body={...Object.fromEntries([...fd].filter(([k])=>k!='shot')),items:L.map(l=>({id:l.p.id,qty:l.q})),shot:has?await shrink(file):'',stoken:(window.LGAuth&&LGAuth.token())||''};
    const r=C.api?await(await fetch(C.api,{method:'POST',body:JSON.stringify(body)})).json():{ok:1,id:'DEMO'+Date.now().toString(36).slice(-4).toUpperCase()};
    if(!r.ok)throw r.error;done(r.id,L.some(l=>pre(l.p)))}catch(x){err('حصلت مشكلة وطلبك ماتبعتش. جرّب تاني.');btn.disabled=false;btn.classList.remove('load');btn.textContent='ابعت الطلب'}};
  openDlg()}
@@ -145,7 +146,7 @@ const apan=$('#apan'),afab=$('#afab');
 function askShow(v){askOpen=v;apan.hidden=!v;afab.classList.toggle('on',!!v);afab.setAttribute('aria-expanded',v?'true':'false');if(v){greet();setTimeout(()=>$('#ct').focus({preventScroll:true}),60)}else clearInterval(poll)}
 afab.onclick=()=>askShow(!askOpen);$('#apx').onclick=()=>askShow(0);document.addEventListener('click',e=>{if(e.target.closest('[data-ask]'))askShow(1)});addEventListener('keydown',e=>{if(e.key=='Escape'&&askOpen)askShow(0)});
 /* ---- router ---- */
-const PAGES=['home','games','about','track','cart'],ALIAS={shop:'games',tracking:'track'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
+const PAGES=['home','games','about','track','cart','login','orders','privacy'],ALIAS={shop:'games',tracking:'track',account:'login',my:'orders'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',login:'حسابي · لمّة جيمز',orders:'طلباتي · لمّة جيمز',privacy:'سياسة الخصوصية · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
 let curPg='';
 function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';if(k=='ask'){askShow(1);history.replaceState(null,'','#'+(curPg||'home'));return}k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
  if(pg!='pp'&&boxCtl){boxCtl.dispose();boxCtl=null}
