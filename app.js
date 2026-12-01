@@ -1,61 +1,126 @@
-const $=s=>document.querySelector(s),C=window.LG,dlg=$('#dlg'),egp=n=>n.toLocaleString('ar-EG')+' ج.م';
+const $=s=>document.querySelector(s),C=window.LG,dlg=$('#dlg');
+const num=n=>Number(n).toLocaleString('en-US'),egp=n=>num(n)+' ج.م';
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let P=[],boxes=[],cart=JSON.parse(localStorage.lg_cart||'{}');
-const save=()=>{localStorage.lg_cart=JSON.stringify(cart);$('#cn').textContent=Object.values(cart).reduce((a,b)=>a+b,0)};
-const X=()=>dlg.querySelector('.x').onclick=()=>dlg.close();
+let P=[],cart={};try{cart=JSON.parse(localStorage.lg_cart||'{}')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.append(toastEl);let tt;const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)};
+const bump=()=>{const b=$('#cartBtn');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')};
+const save=()=>{localStorage.lg_cart=JSON.stringify(cart);$('#cn').textContent=Object.values(cart).reduce((a,b)=>a+b,0);renderCart()};
+const pre=p=>p.status=='preorder';
+const openDlg=()=>{dlg.showModal();const h=dlg.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 const XB='<button class="x" aria-label="إغلاق">✕</button>';
+const closeX=()=>{const x=dlg.querySelector('.x');if(x)x.onclick=()=>dlg.close()};
 
-function mkBox(p,H){const k=H/p.size[1],[w,h,d]=p.size.map(x=>x*k),el=document.createElement('div');el.className='box';
- const F={front:[w,h,`translateZ(${d/2}px)`],back:[w,h,`rotateY(180deg) translateZ(${d/2}px)`],right:[d,h,`rotateY(90deg) translateZ(${w/2}px)`],left:[d,h,`rotateY(-90deg) translateZ(${w/2}px)`],top:[w,d,`rotateX(90deg) translateZ(${h/2}px)`],bottom:[w,d,`rotateX(-90deg) translateZ(${h/2}px)`]};
- for(const n in F){const[a,b,t]=F[n],f=document.createElement('div');f.className='f';
-  f.style.cssText=`width:${a}px;height:${b}px;margin:${-b/2}px 0 0 ${-a/2}px;transform:${t};background-image:url(${p.dir}${n}.jpg)`;
-  if(n=='front'){const i=new Image();i.onerror=()=>f.textContent=p.name;i.src=p.dir+'front.jpg'}el.append(f)}
- return el}
-function mkStage(p,H){const s=document.createElement('div'),b={el:mkBox(p,H),ry:-30,rx:-14};s.className='stage';s.append(b.el);boxes.push(b);let x,y;
- s.onpointerdown=e=>{b.drag=1;x=e.clientX;y=e.clientY;s.setPointerCapture(e.pointerId)};
- s.onpointermove=e=>{if(!b.drag)return;b.ry+=(e.clientX-x)*.6;b.rx=Math.max(-80,Math.min(80,b.rx-(e.clientY-y)*.4));x=e.clientX;y=e.clientY};
- s.onpointerup=()=>b.drag=0;return s}
-(function loop(){boxes=boxes.filter(b=>b.el.isConnected);for(const b of boxes){if(!b.drag&&!still)b.ry+=.45;b.el.style.transform=`rotateX(${b.rx}deg) rotateY(${b.ry}deg)`}requestAnimationFrame(loop)})();
+/* ---- 3D tile ---- */
+function tile(p,big){const s=document.createElement('div');s.className='stage';
+ s.innerHTML=`<div class="tile ${p.theme}${big?' big':''}"><div class="l sheen"></div><div class="l dec2"></div><div class="l dec"><i></i><i></i><i></i></div><div class="tl"><small>${pre(p)?'طلب مسبق':'متاح دلوقتي'}</small><h3>${esc(p.name)}</h3></div></div>`;
+ const t=s.firstChild;if(!still){s.onpointermove=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.setProperty('--ry',(x*-16)+'deg');t.style.setProperty('--rx',(y*-12)+'deg')};s.onpointerleave=()=>{t.style.removeProperty('--ry');t.style.removeProperty('--rx')}}
+ return s}
+const badge=p=>`<span class="bdg${pre(p)?' pre':''}">${pre(p)?'طلب مسبق':num(p.cards)+' كارت'}</span>`;
 
-fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];save();
- $('#heroBox').append(mkStage(P.find(p=>p.featured)||P[0],250));
- P.forEach(p=>{const c=document.createElement('article');c.className='card';c.append(mkStage(p,170));
-  c.insertAdjacentHTML('beforeend',`<div class="info"><div><h3>${p.name}</h3><span>${egp(p.price)}</span></div><button>التفاصيل</button></div>`);
-  c.onclick=()=>show(p);$('#grid').append(c)})});
+/* ---- grid ---- */
+function grid(f=''){const g=$('#grid');g.innerHTML='';
+ P.filter(p=>!f||p.name.includes(f)||p.desc.includes(f)).forEach(p=>{const c=document.createElement('article');c.className='card glass';c.id=p.id;c.append(tile(p));
+  c.insertAdjacentHTML('beforeend',`<div class="meta"><div><div class="name">${esc(p.name)}</div><div class="sub">${esc(p.line||'')}</div></div>${badge(p)}</div><div class="meta"><span class="price">${egp(p.price)}</span><button class="btn dark">${pre(p)?'احجز نسختك':'أضف للسلة'}</button></div>`);
+  c.querySelector('.stage').onclick=()=>show(p);c.querySelector('button').onclick=()=>{cart[p.id]=(cart[p.id]||0)+1;save();bump();toast('اتضافت للسلة: '+p.name)};g.append(c)});
+ if(!g.children.length)g.innerHTML='<p class="empty">مفيش لعبة بالاسم ده.</p>'}
+$('#q').oninput=e=>grid(e.target.value.trim());
 
-function show(p){dlg.innerHTML=`${XB}<h2>${p.name}</h2><div id="ds"></div><p>${p.desc}</p><ul class="chips"><li>${p.players} لاعبين</li><li>${p.time}</li><li>سن ${p.age}</li><li>${p.cards} كارت</li></ul><div class="info"><strong>${egp(p.price)}</strong><button id="add">أضف للسلة</button></div>`;
- $('#ds').append(mkStage(p,230));X();$('#add').onclick=()=>{cart[p.id]=(cart[p.id]||0)+1;save();checkout()};dlg.open||dlg.showModal()}
-$('#cartBtn').onclick=checkout;
+/* ---- product detail ---- */
+function show(p){let q=1;dlg.innerHTML=`<div class="in">${XB}<div id="ds"></div><div class="meta"><h2 style="margin:0">${esc(p.name)}</h2>${badge(p)}</div><div class="sub">${esc(p.line||'')}</div>
+ ${pre(p)?'<p class="note"><b>طلب مسبق:</b> اللعبة لسه مش جاهزة للشحن، وهنأكد معاك موعد التسليم لما يتحدد.</p>':''}
+ <div class="meta"><span class="price">${egp(p.price)}</span><div class="q"><button class="p" id="qp" aria-label="زيادة">+</button><span id="qv">1</span><button id="qm" aria-label="نقص">−</button></div></div>
+ <p class="desc">${esc(p.desc)}</p>${p.players?`<div class="specs"><span>${esc(p.players)}</span><span>${esc(p.time)}</span><span>${esc(p.age)}</span></div>`:''}<button class="btn wide" id="add">${pre(p)?'احجز نسختك':'أضف للسلة'}</button></div>`;
+ $('#ds').append(tile(p,1));closeX();
+ $('#qp').onclick=()=>$('#qv').textContent=q=Math.min(20,q+1);$('#qm').onclick=()=>$('#qv').textContent=q=Math.max(1,q-1);
+ $('#add').onclick=()=>{cart[p.id]=(cart[p.id]||0)+q;save();bump();dlg.close();toast('اتضافت للسلة: '+p.name);openCart()};openDlg()}
 
-function checkout(){
- if(!Object.keys(cart).length){dlg.innerHTML=`${XB}<h2>السلة فاضية</h2><p>اختار لعبة وضيفها للسلة.</p>`;X();return dlg.open||dlg.showModal()}
- dlg.innerHTML=`${XB}<h2>طلبك</h2><div id="items"></div><form id="f">
- <label>الاسم<input name="name" required></label>
+/* ---- cart ---- */
+const cartEl=$('#cart');
+const openCart=()=>cartEl.classList.add('open');
+$('#cartBtn').onclick=$('#tcart').onclick=()=>cartEl.classList.toggle('open');$('#cx').onclick=()=>cartEl.classList.remove('open');
+const lines=()=>Object.entries(cart).map(([i,q])=>({p:P.find(x=>x.id==i),q})).filter(l=>l.p);
+function renderCart(){if(!P.length)return;const L=lines();
+ $('#items').innerHTML=L.length?L.map(({p,q})=>`<div class="it"><span>${esc(p.name)}${pre(p)?' <span class="bdg pre">طلب مسبق</span>':''}</span><span class="q"><button class="p" data-i="${p.id}" data-d="1" aria-label="زيادة">+</button>${q}<button data-i="${p.id}" data-d="-1" aria-label="نقص">−</button></span><b>${egp(p.price*q)}</b></div>`).join(''):'<p class="empty">السلة فاضية. اختار لعبة وضيفها.</p>';
+ const sub=L.reduce((a,l)=>a+l.p.price*l.q,0),np=L.filter(l=>pre(l.p)).length,na=L.length-np;
+ $('#sum').innerHTML=L.length?`<div class="sumr"><span>المنتجات</span><b>${egp(sub)}</b></div><p class="note">الشحن بيتحسب في خطوة الدفع حسب المحافظة.</p>${np?`<p class="note"><b>ملحوظة:</b> ${na?'الألعاب المتاحة هتتشحن، والطلب المسبق هيتشحن لما يجهز.':'كل الطلب ده طلب مسبق، هنأكد معاك موعد الشحن لما يتحدد.'}</p>`:''}`:'';
+ $('#go').style.display=L.length?'':'none'}
+$('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];save()};
+$('#go').onclick=()=>{cartEl.classList.remove('open');checkout()};
+
+/* ---- checkout ---- */
+function checkout(){const L=lines();if(!L.length)return;
+ dlg.innerHTML=`<div class="in">${XB}<h2>إتمام الطلب</h2><form id="f"><label>الاسم<input name="name" required maxlength="80"></label>
  <label>رقم الموبايل<input name="phone" type="tel" pattern="01[0-9]{9}" inputmode="numeric" placeholder="01xxxxxxxxx" required></label>
  <label>المحافظة<select name="gov" required><option value="">اختار</option>${Object.keys(C.gov).map(g=>`<option>${g}</option>`).join('')}</select></label>
- <label>المدينة / المنطقة<input name="city" required></label>
- <label>العنوان بالتفصيل<textarea name="address" rows="2" required></textarea></label>
- <fieldset><legend>طريقة الاستلام</legend>${C.delivery.map((d,i)=>`<label class="opt"><input type="radio" name="delivery" value="${d.id}" ${i?'':'checked'}> ${d.label}</label>`).join('')}</fieldset>
- <div class="pay"><p>حوّل الإجمالي على أي رقم من دول:</p>${C.pay.map(p=>`<p><b>${p.n}:</b> <bdi>${p.v}</bdi></p>`).join('')}
- <label>الرقم اللي حوّلت منه<input name="payFrom" type="tel"></label>
- <label>أو ارفع صورة التحويل<input name="shot" type="file" accept="image/*"></label><small>اكتب الرقم أو ارفع الصورة (أو الاتنين).</small></div>
- <p id="tot" class="tot"></p><p id="err" role="alert"></p><button>ابعت الطلب</button></form>`;
- X();const f=$('#f'),err=m=>$('#err').textContent=m;
- const di=()=>{$('#items').innerHTML=Object.entries(cart).map(([i,q])=>{const p=P.find(x=>x.id==i);return `<div class="it"><span>${p.name}</span><span><button type="button" data-i="${i}" data-d="-1">−</button> ${q} <button type="button" data-i="${i}" data-d="1">+</button></span><b>${egp(p.price*q)}</b></div>`}).join('')};
- const calc=()=>{const sub=Object.entries(cart).reduce((a,[i,q])=>a+P.find(p=>p.id==i).price*q,0),g=f.gov.value,ex=(C.delivery.find(d=>d.id==f.delivery.value)||{}).extra||0,fee=g?Math.max(0,(C.gov[g]||0)+ex):0;
-  $('#tot').textContent=g?`المنتجات ${egp(sub)} + الشحن ${egp(fee)} = ${egp(sub+fee)}`:`المنتجات ${egp(sub)} (الشحن بيتحسب بعد اختيار المحافظة)`;return{sub,fee}};
- di();calc();f.onchange=calc;
- $('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];save();Object.keys(cart).length?(di(),calc()):checkout()};
+ <label>المدينة / المنطقة<input name="city" required maxlength="80"></label><label>العنوان بالتفصيل<textarea name="address" rows="2" required maxlength="250"></textarea></label>
+ <fieldset style="border:0;padding:0">${C.delivery.map((d,i)=>`<label><input type="radio" name="delivery" value="${d.id}" ${i?'':'checked'} style="width:auto;margin-left:8px">${d.label}</label>`).join('')}</fieldset>
+ <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+ <div class="pay"><b id="due"></b><div id="tot" class="note"></div><p>حوّل الإجمالي على ${C.pay.map(p=>`${esc(p.n)}:`).join('')}</p>${C.pay.map(p=>`<b>${esc(p.v)}</b>`).join('')}
+ <ol class="note" style="padding-inline-start:18px;line-height:1.9"><li>حوّل المبلغ بالظبط</li><li>اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل</li><li>ابعت الطلب</li></ol>
+ <label>الرقم اللي حوّلت منه<input name="payFrom" type="tel" inputmode="numeric"></label><label>أو صورة التحويل<input name="shot" type="file" accept="image/*"></label></div>
+ <p id="err" class="err" role="alert"></p><button class="btn wide">ابعت الطلب</button></form></div>`;closeX();
+ const f=$('#f'),err=m=>$('#err').textContent=m;
+ const calc=()=>{const sub=L.reduce((a,l)=>a+l.p.price*l.q,0),g=f.gov.value,ex=(C.delivery.find(d=>d.id==f.delivery.value)||{}).extra||0,fee=g?Math.max(0,(C.gov[g]||0)+ex):0;
+  $('#due').textContent=g?egp(sub+fee):egp(sub);$('#tot').textContent=g?`المنتجات ${egp(sub)} + الشحن ${egp(fee)}`:'الشحن بيتحسب بعد اختيار المحافظة';return fee};
+ calc();f.onchange=calc;
  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),file=fd.get('shot'),has=file&&file.size;
   if(!fd.get('payFrom')&&!has)return err('اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل.');
-  const btn=f.querySelector('button:last-child');btn.disabled=true;btn.textContent='بيتبعت...';err('');
-  try{const body={...Object.fromEntries([...fd].filter(([k])=>k!='shot')),items:Object.entries(cart).map(([id,qty])=>({id,qty})),fee:calc().fee,shot:has?await shrink(file):''};
+  const btn=f.querySelector('button:last-child');btn.disabled=true;btn.classList.add('load');btn.textContent='بيتبعت...';err('');
+  try{const body={...Object.fromEntries([...fd].filter(([k])=>k!='shot')),items:L.map(l=>({id:l.p.id,qty:l.q})),shot:has?await shrink(file):''};
    const r=C.api?await(await fetch(C.api,{method:'POST',body:JSON.stringify(body)})).json():{ok:1,id:'DEMO'+Date.now().toString(36).slice(-4).toUpperCase()};
-   if(!r.ok)throw r.error;done(r.id)}catch(x){err('حصلت مشكلة وطلبك ماتبعتش. جرّب تاني.');btn.disabled=false;btn.textContent='ابعت الطلب'}}}
-function done(id){cart={};save();localStorage.lg_orders=JSON.stringify([...JSON.parse(localStorage.lg_orders||'[]'),id]);
- dlg.innerHTML=`${XB}<h2>وصل طلبك</h2><p>رقم الطلب: <b>${id}</b></p><p>الطلب قيد التأكيد. هنراجع التحويل وبعدها نأكد عليك. احتفظ برقم الطلب علشان تتابعه.</p>`;X()}
+   if(!r.ok)throw r.error;done(r.id,L.some(l=>pre(l.p)))}catch(x){err('حصلت مشكلة وطلبك ماتبعتش. جرّب تاني.');btn.disabled=false;btn.classList.remove('load');btn.textContent='ابعت الطلب'}};
+ openDlg()}
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
-$('#track').onclick=()=>{const id=prompt('اكتب رقم طلبك',(JSON.parse(localStorage.lg_orders||'[]').slice(-1)[0])||'');if(!id)return;
- if(!C.api)return alert('وضع تجريبي: الربط لسه ماتعملش.');
- fetch(C.api+'?action=status&id='+encodeURIComponent(id.trim())).then(r=>r.json()).then(r=>alert(r.ok?'حالة الطلب: '+r.status:'مفيش طلب بالرقم ده'))};
-save();
+function done(id,hasPre){cart={};save();try{localStorage.lg_orders=JSON.stringify([...JSON.parse(localStorage.lg_orders||'[]'),id])}catch(e){}
+ const msg=encodeURIComponent('أنا عملت طلب رقم '+id+' وعايز أتأكد إنه اتسجل');
+ dlg.innerHTML=`<div class="in">${XB}<div class="ok">✓</div><h2 style="text-align:center">وصل طلبك</h2><p>رقم الطلب: <b>${esc(id)}</b></p><p>الطلب قيد التأكيد. هنراجع التحويل وبعدها نأكد معاك. احتفظ برقم الطلب علشان تتابعه.</p>${hasPre?'<p class="note"><b>فيه طلب مسبق في طلبك:</b> هنأكد معاك موعد الشحن لما يتحدد.</p>':''}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${C.wa}?text=${msg}">تأكيد على واتساب</a></div>`;closeX()}
+
+/* ---- tracking ---- */
+const ST=['قيد التأكيد','مؤكد','اتشحن','اتسلّم'],LB=['وصل الطلب','تأكيد الدفع','اتشحن','اتسلّم'];
+$('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().toUpperCase(),o=$('#tres');if(!id)return;
+ if(!C.api){o.textContent='وضع تجريبي: الربط لسه ماتعملش.';return}
+ o.innerHTML='<div class="sk"></div><div class="sk" style="width:60%"></div>';try{const r=await(await fetch(C.api+'?action=status&id='+encodeURIComponent(id))).json();
+  if(!r.ok){o.textContent='مفيش طلب بالرقم ده.';return}
+  if(r.status=='مرفوض'){o.textContent='الطلب ده اتعمله رفض. كلمنا على واتساب نراجعه معاك.';return}
+  const i=Math.max(0,ST.indexOf(r.status));o.innerHTML=`<div class="stp go">${LB.map((l,k)=>`<span class="${k<=i?'on':''}">${l}</span>`).join('')}</div>${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
+try{const l=JSON.parse(localStorage.lg_orders||'[]').pop();if(l)$('#tid').value=l}catch(e){}
+$('#waf').href='https://wa.me/'+C.wa;
+
+/* ---- chat ---- */
+const chat=$('#chat'),msgs=$('#msgs');let cid=localStorage.lg_cid||(localStorage.lg_cid='C'+Math.random().toString(36).slice(2,10)),pend=0,poll;
+const say=(t,u)=>{const d=document.createElement('div');d.className='m'+(u?' u':'');d.textContent=t;msgs.append(d);msgs.scrollTop=1e9};
+const norm=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+function auto(t){const n=norm(t);
+ const gv=Object.keys(C.gov).find(g=>n.includes(norm(g).replace(/^ال/,'')));if(gv&&/(شحن|توصيل|بكام|كام)/.test(n))return `الشحن لـ${gv}: ${egp(C.gov[gv])} (توصيل لحد البيت). الاستلام من مكتب شحن أرخص بـ ${egp(15)}.`;
+ const pg=P.find(p=>n.includes(norm(p.name).replace(/^ال/,'')));
+ if(pg&&/(سعر|بكام|كام|ثمن)/.test(n))return `${pg.name}: ${egp(pg.price)}${pre(pg)?' (طلب مسبق)':''}.`;
+ if(pg&&/(كارت|كروت|عدد|فيها ايه|ايه)/.test(n))return `${pg.name}: ${pg.desc}`;
+ if(/(ادفع|دفع|فودافون|تحويل)/.test(n))return `الدفع فودافون كاش على ${C.pay[0].v}. بعد التحويل اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل في صفحة الطلب.`;
+ if(/(تتبع|طلبي|اوردر|طلب)/.test(n)&&/(فين|تتبع|حاله|حالة)/.test(n))return 'تقدر تتبع طلبك من قسم "تتبع طلبي" برقم الطلب اللي ظهرلك بعد الإرسال.';
+ if(/(الالعاب|عندكم|متاح|ايه اللي)/.test(n))return 'عندنا: '+P.map(p=>`${p.name} (${egp(p.price)})`).join('، ')+'.';
+ return null}
+const scrim=document.createElement('div');scrim.className='scrim';document.body.append(scrim);scrim.onclick=()=>{chat.hidden=true;scrim.classList.remove('on')};
+$('#chatFab').onclick=$('#tchat').onclick=()=>{chat.hidden=!chat.hidden;scrim.classList.toggle('on',!chat.hidden);if(!msgs.children.length)say('أهلاً! اسألني عن الأسعار والشحن والدفع. لو سؤالك مش عندي هبعته لفريق لمّة ونرد عليك هنا.');if(pend)startPoll()};
+$('#chx').onclick=()=>{chat.hidden=true;scrim.classList.remove('on')};
+$('#cf').onsubmit=async e=>{e.preventDefault();const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';say(t,1);const a=auto(t);if(a)return say(a);
+ if(!C.api)return say('الشات مع الفريق لسه مش متفعل.');
+ try{const r=await(await fetch(C.api,{method:'POST',body:JSON.stringify({action:'chat',cid,text:t,who:''})})).json();
+  if(!r.ok)return say(r.error=='limit'?'بعتّ كذا سؤال، استنى الرد وبعدين كمّل.':'حصلت مشكلة. جرّب تاني.');
+  say('وصل سؤالك للفريق. هنرد عليك هنا خلال دقايق، وممكن ياخد وقت لو إحنا مش متاحين.');pend++;startPoll()}catch(x){say('حصلت مشكلة. جرّب تاني.')}};
+const seen=new Set(JSON.parse(localStorage.lg_seen||'[]'));
+function startPoll(){clearInterval(poll);if(!C.api)return;const go=async()=>{if(chat.hidden)return;try{const r=await(await fetch(C.api+'?action=chat_poll&cid='+cid)).json();(r.replies||[]).forEach(x=>{const k=x.q+'|'+x.a;if(!seen.has(k)){seen.add(k);localStorage.lg_seen=JSON.stringify([...seen]);say(x.a);pend=Math.max(0,pend-1)}});if(!pend)clearInterval(poll)}catch(e){}};go();poll=setInterval(go,20000)}
+
+/* ---- boot ---- */
+fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];grid();save();deep()});
+function deep(){const id=decodeURIComponent(location.hash.slice(1)),p=P.find(x=>x.id==id);if(!p)return;const el=document.getElementById(id);if(el){el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),2500)}setTimeout(()=>show(p),350)}
+addEventListener('hashchange',()=>{deep();document.querySelectorAll('.tab a').forEach(a=>a.classList.toggle('on',a.hash==location.hash))});
+
+/* ---- reveals + motion ---- */
+document.querySelectorAll('.about,.trk,#shop .sec,.srch').forEach(e=>e.classList.add('rv'));
+const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12}):null;
+document.querySelectorAll('.rv').forEach(e=>io?io.observe(e):e.classList.add('in'));
+const ro=new MutationObserver(()=>document.querySelectorAll('#grid .card:not(.rv)').forEach((c,i)=>{c.classList.add('rv');c.style.transitionDelay=(i*80)+'ms';io?io.observe(c):c.classList.add('in')}));ro.observe($('#grid'),{childList:true});
+window.addEventListener('load',()=>{if(still||!window.gsap)return;
+ gsap.from('.hero h1,.hero p,.hero .btn',{y:24,opacity:0,duration:.7,stagger:.12,ease:'power3.out'});
+ if(window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);gsap.to('.b1',{y:180,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}});gsap.to('.b2',{y:-160,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}})}});
