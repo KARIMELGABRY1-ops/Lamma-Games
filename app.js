@@ -162,7 +162,7 @@ $('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().t
   if(r.status=='مرفوض'){o.textContent='الطلب ده اتعمله رفض. كلمنا على واتساب نراجعه معاك.';return}
   const stg=r.stages&&r.stages.length?r.stages:[{stage:'تم الاستلام',ts:r.date,by:''}];
   const fmt=t=>{try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(x){return ''}};
-  o.innerHTML=`<div class="tl">${stg.map((g,k)=>`<div class="tlrow"><span class="tldot${k==stg.length-1?' cur':''}"></span><div><b>${esc(g.stage)}</b><span class="note">${fmt(g.ts)}</span></div></div>`).join('')}</div>${r.due?`<p class="note">المدفوع: ${Number(r.paid).toLocaleString('en-US')} ج.م · المتبقي عند الاستلام: <b>${Number(r.due).toLocaleString('en-US')} ج.م</b></p>`:''}${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}<a class="btn ghost wide" style="margin-top:10px" href="#invoice?id=${encodeURIComponent(id)}&phone=${encodeURIComponent(ph)}">عرض الفاتورة</a>`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
+  o.innerHTML=`<div class="tlm">${stg.map((g,k)=>`<div class="tlrow"><span class="tldot${k==stg.length-1?' cur':''}"></span><div><b>${esc(g.stage)}</b><span class="note">${fmt(g.ts)}</span></div></div>`).join('')}</div>${r.due?`<p class="note">المدفوع: ${Number(r.paid).toLocaleString('en-US')} ج.م · المتبقي عند الاستلام: <b>${Number(r.due).toLocaleString('en-US')} ج.م</b></p>`:''}${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}<a class="btn ghost wide" style="margin-top:10px" href="#invoice?id=${encodeURIComponent(id)}&phone=${encodeURIComponent(ph)}">عرض الفاتورة</a>`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
 try{const l=JSON.parse(localStorage.lg_orders||'[]').pop();if(l)$('#tid').value=l}catch(e){}
 $('#waf').href='https://wa.me/'+C.wa;if(C.wa){$('#fwa').href='https://wa.me/'+C.wa}else{$('#fwa').hidden=true;$('#waf').hidden=true}
 
@@ -171,7 +171,7 @@ const msgs=$('#msgs');let cid=localStorage.lg_cid||(localStorage.lg_cid='C'+Math
 const say=(t,u)=>{const d=document.createElement('div');d.className='m'+(u?' u':'');d.textContent=t;msgs.append(d);msgs.scrollTop=1e9};
 const norm=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 function auto(t){const n=norm(t);
- const gv=Object.keys(C.gov).find(g=>n.includes(norm(g).replace(/^ال/,'')));if(gv&&/(شحن|توصيل|بكام|كام)/.test(n))return `الشحن لـ${gv}: ${egp(C.gov[gv])} (توصيل لحد البيت). الاستلام من مكتب شحن أرخص بـ ${egp(15)}.`;
+ const gv=Object.keys(C.gov).find(g=>n.includes(norm(g).replace(/^ال/,'')));if(gv&&/(شحن|توصيل|بكام|كام)/.test(n)){const pk2=C.delivery.find(d=>d.extra<0);return `الشحن لـ${gv}: ${egp(C.gov[gv])} (توصيل لحد البيت).${pk2?` الاستلام من مكتب شحن أرخص بـ ${egp(-pk2.extra)}.`:``}`}
  const pg=P.find(p=>n.includes(norm(p.name).replace(/^ال/,'')));
  if(pg&&/(سعر|بكام|كام|ثمن)/.test(n))return `${pg.name}: ${egp(pg.price)}${pre(pg)?' (حجز مسبق)':''}.`;
  if(pg&&/(كارت|كروت|عدد|فيها ايه|ايه)/.test(n))return `${pg.name}: ${pg.desc}`;
