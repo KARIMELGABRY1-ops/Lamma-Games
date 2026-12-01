@@ -277,7 +277,7 @@ html[data-th="dark"]{--mut:#C6B9A6}
 .pill.wait{background:#E0A94A;color:#241608}
 
 /* timeline of order stages */
-.tl{margin:10px 0;display:flex;flex-direction:column;gap:0}
+.tlm{margin:10px 0;display:flex;flex-direction:column;gap:0}
 .tlrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;position:relative}
 .tlrow:not(:last-child)::before{content:"";position:absolute;inset-inline-start:6px;top:22px;bottom:-6px;width:2px;background:var(--mut,#8a7660);opacity:.35}
 .tldot{width:14px;height:14px;border-radius:50%;background:var(--mut,#8a7660);opacity:.55;flex:none;margin-top:4px}
