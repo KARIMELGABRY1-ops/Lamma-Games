@@ -1,0 +1,26 @@
+{
+  "id": "/Lamma-Games/",
+  "name": "لمّة جيمز",
+  "short_name": "لمّة جيمز",
+  "description": "ألعاب كروت مصرية. كل قعدة ليها لعبة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#FFF3E4",
+  "theme_color": "#C8552B",
+  "categories": ["games", "shopping"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "الألعاب", "url": "./#games" },
+    { "name": "طلباتي", "url": "./#orders" },
+    { "name": "تتبع طلبي", "url": "./#track" }
+  ]
+}
