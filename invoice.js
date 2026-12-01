@@ -96,11 +96,11 @@
 
   function show() {
     var pg = $('#pg-invoice'); if (!pg) return;
-    var q = params(), id = (q.id || '').trim().toUpperCase(), ph = (q.phone || '').replace(/\D/g, '');
+    var q = params(), id = (q.id || '').trim().toUpperCase(), ph = (q.phone || '').replace(/\D/g, ''), ivt = q.ivt || '';
     curId = id;
-    if (!id || !ph) { pg.innerHTML = '<div class="trk glass"><h2>الفاتورة</h2><p class="empty">رابط الفاتورة ناقص. استخدم زرار الفاتورة من تتبع الطلب أو منطقة الفريق.</p><a class="btn ghost wide" href="#track">تتبع طلبك</a></div>'; return; }
+    if (!id || (!ph && !ivt)) { pg.innerHTML = '<div class="trk glass"><h2>الفاتورة</h2><p class="empty">رابط الفاتورة ناقص. استخدم زرار الفاتورة من تتبع الطلب أو منطقة الفريق.</p><a class="btn ghost wide" href="#track">تتبع طلبك</a></div>'; return; }
     pg.innerHTML = '<div class="trk glass"><div class="sk"></div><div class="sk" style="width:60%"></div></div>';
-    fetch(C.api + '?action=invoice&id=' + encodeURIComponent(id) + '&phone=' + encodeURIComponent(ph)).then(function (r) { return r.json(); }).then(function (r) {
+    fetch(C.api + '?action=invoice&id=' + encodeURIComponent(id) + (ivt ? '&ivt=' + encodeURIComponent(ivt) : '&phone=' + encodeURIComponent(ph))).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) { pg.innerHTML = '<div class="trk glass"><h2>الفاتورة</h2><p class="empty">الفاتورة غير موجودة. تأكد من رقم الطلب ورقم الموبايل.</p><a class="btn ghost wide" href="#track">تتبع طلبك</a></div>'; return; }
       pg.innerHTML = invHtml(r);
       wire();
