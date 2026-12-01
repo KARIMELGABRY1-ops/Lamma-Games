@@ -1,5 +1,6 @@
 // عدّل القيم دي. api = رابط Google Apps Script بعد النشر (سيبه فاضي = وضع تجريبي)
 window.LG={
+ gid:'148528726796-62460jqu50ou39l2nneav0ceuimr58dr.apps.googleusercontent.com',
  api:'https://script.google.com/macros/s/AKfycbwGbE9Tz9PmeG22W_IABIr_HWWnh1VmhlhjiS67bwDQUpbK1McH9GZ9OxO6dcFaMehp/exec',
  wa:'201055663606',
  pay:[{n:'فودافون كاش',v:'01055663606'}],
