@@ -3,25 +3,38 @@ window.mountBox=function(el,base,o){
  o=o||{};const T=THREE;let R;
  try{R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});if(!R.getContext())return null}catch(e){return null}
  const W=()=>el.clientWidth||300,H=()=>el.clientHeight||400;
- R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W(),H());R.outputEncoding=T.sRGBEncoding;
+ R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W(),H());R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.NoToneMapping;
  el.append(R.domElement);R.domElement.className='cv';
- const sc=new T.Scene(),cam=new T.PerspectiveCamera(28,W()/H(),.1,100);cam.position.set(0,0,o.sway?36:27);
- sc.add(new T.HemisphereLight(0xffffff,0xd8c9ae,1.05));
- const d=new T.DirectionalLight(0xffffff,.55);d.position.set(-4,6,10);sc.add(d);
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(20,W()/H(),.1,200);cam.position.set(0,0,o.sway?51:35);
+ sc.add(new T.AmbientLight(0xffffff,1));
  const ld=new T.TextureLoader(),aniso=R.capabilities.getMaxAnisotropy();
- const mat=n=>{const t=ld.load(base+n+'.jpg',()=>{ready=1;kick()});t.encoding=T.sRGBEncoding;t.anisotropy=aniso;return new T.MeshStandardMaterial({map:t,roughness:.62,metalness:0})};
+ const mat=n=>{const t=ld.load(base+n+'.jpg',()=>{ready=1;kick()});t.encoding=T.sRGBEncoding;t.anisotropy=aniso;return new T.MeshBasicMaterial({map:t})};
  let ready=0;
  const mats=['right','left','top','bottom','front','back'].map(mat);
+ const lidOn=!!o.lid;if(lidOn)mats[2]=new T.MeshBasicMaterial({visible:false});
  const box=new T.Mesh(new T.BoxGeometry(6.6,9.7,2.2),mats);
  const g=new T.Group();g.add(box);sc.add(g);
- let ry=-.55,rx=.14,vy=0,vx=0,drag=0,lx=0,ly=0,idle=0,raf=0,dead=0,t0=performance.now();
+ var extra0=null;{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(60,40,20,.45)');gr.addColorStop(1,'rgba(60,40,20,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);const sh=new T.Mesh(new T.PlaneGeometry(10,5),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-5.5;sc.add(sh);extra0=sh}
+ let hinge=null,openT=0,openTo=0,extra=[];
+ if(lidOn){const card=new T.Color('#e6d9bd');
+  const inner=new T.Mesh(new T.BoxGeometry(6.5,9.6,2.1),new T.MeshStandardMaterial({color:card,side:T.BackSide,roughness:.9}));g.add(inner);
+  const stack=new T.Mesh(new T.BoxGeometry(5.9,.5,1.7),new T.MeshStandardMaterial({color:0xf4ead5,roughness:.8}));stack.position.y=4.25;g.add(stack);
+  hinge=new T.Group();hinge.position.set(0,4.85,-1.1);g.add(hinge);
+  const pg=new T.PlaneGeometry(6.6,2.2);
+  const topTex=ld.load(base+'top.jpg',()=>kick());topTex.encoding=T.sRGBEncoding;topTex.anisotropy=aniso;
+  const outer=new T.Mesh(pg,new T.MeshBasicMaterial({map:topTex}));outer.rotation.x=-Math.PI/2;outer.position.z=1.1;hinge.add(outer);
+  const under=new T.Mesh(pg,new T.MeshStandardMaterial({color:card,side:T.BackSide,roughness:.9}));under.rotation.x=-Math.PI/2;under.position.set(0,-.01,1.1);hinge.add(under);
+  extra=[inner,stack,outer,under,pg]}
+ let ry=-.4,rx=.05,vy=0,vx=0,drag=0,lx=0,ly=0,idle=0,raf=0,dead=0,t0=performance.now();
  const spin=!o.still||o.sway;
- function frame(t){raf=0;if(dead)return;
+ function frame(t){raf=0;if(dead)return;const _t=window.__lt;
   if(o.sway){ry=-.45+Math.sin(t/1500)*.5;rx=.12+Math.sin(t/2300)*.05}
   else if(!drag){ if(Math.abs(vy)>.0002||Math.abs(vx)>.0002){ry+=vy;rx+=vx;vy*=.93;vx*=.93;rx+=(0-rx)*.01}
-   else if(spin&&t-idle>2200){ry+=.006;rx+=(.14-rx)*.03} }
-  rx=Math.max(-.9,Math.min(.9,rx));g.rotation.set(rx,ry,0);R.render(sc,cam);
-  if(drag||spin||Math.abs(vy)>.0002||Math.abs(vx)>.0002)kick()}
+   else if(spin&&!openTo&&t-idle>2200){ry+=.006;rx+=(.05-rx)*.03} }
+  if(hinge){const dt=openT!=openTo;if(dt){const st=Math.min(.1,(t-(window.__lt||t))/1000/.9+.0001);openT+=Math.sign(openTo-openT)*Math.max(st,.004);if(Math.abs(openTo-openT)<Math.max(st,.004))openT=openTo}
+   const e=openT*openT*(3-2*openT);window.__ot=[openT,openTo,rx,ry];hinge.rotation.x=-1.95*e;if(!drag){const tx=.05+.55*e;rx+=(tx-rx)*(dt?.08:0);if(openTo&&dt)ry+=((-.3)-ry)*.08}}
+  rx=Math.max(-.9,Math.min(.9,rx));g.rotation.set(rx,ry,0);R.render(sc,cam);window.__lt=t;
+  if(drag||(spin&&!openTo)||openT!=openTo||Math.abs(vy)>.0002||Math.abs(vx)>.0002)kick()}
  function kick(){if(!raf&&!dead&&visible)raf=requestAnimationFrame(frame)}
  let visible=true;const io=window.IntersectionObserver?new IntersectionObserver(e=>{visible=e[0].isIntersecting;kick()}):null;io&&io.observe(el);
  const c=R.domElement;c.style.touchAction='pan-y';if(o.sway){c.style.pointerEvents='none'}else{
@@ -31,4 +44,4 @@ window.mountBox=function(el,base,o){
  const rs=()=>{R.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix();kick()};addEventListener('resize',rs);
  const vis=()=>{if(!document.hidden)kick()};document.addEventListener('visibilitychange',vis);
  kick();
- return{dispose(){dead=1;cancelAnimationFrame(raf);removeEventListener('resize',rs);document.removeEventListener('visibilitychange',vis);io&&io.disconnect();mats.forEach(m=>{m.map.dispose();m.dispose()});box.geometry.dispose();R.dispose();c.remove()}}};
+ return{open(){openTo=1;kick()},close(){openTo=0;kick()},dispose(){dead=1;cancelAnimationFrame(raf);removeEventListener('resize',rs);document.removeEventListener('visibilitychange',vis);io&&io.disconnect();mats.forEach(m=>{m.map&&m.map.dispose();m.dispose()});extra.forEach(x=>{x.geometry&&x.geometry.dispose();x.material&&(x.material.map&&x.material.map.dispose(),x.material.dispose())});box.geometry.dispose();R.dispose();c.remove()}}};
