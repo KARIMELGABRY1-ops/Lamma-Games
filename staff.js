@@ -24,7 +24,7 @@
   }
 
   function orderCard(o) {
-    var cur = STAGES.indexOf(o.stage);
+    var cur = STAGES.indexOf(o.stage); if (cur < 0) cur = 0;
     var next = cur >= 0 && cur < STAGES.length - 1 ? STAGES[cur + 1] : '';
     var inv = location.pathname + '#invoice?id=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone || '');
     return '<div class="ord glass" id="so-' + esc(o.id) + '"><div class="ordtop"><b class="ordid">' + esc(o.id) + '</b><span class="pill">' + esc(o.status) + '</span></div>' +
