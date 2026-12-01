@@ -87,7 +87,7 @@ function checkout(){const L=lines();if(!L.length)return;
  <label>المحافظة<select name="gov" required><option value="">اختار</option>${Object.keys(C.gov).map(g=>`<option>${g}</option>`).join('')}</select></label>
  <label>المدينة / المنطقة<input name="city" required maxlength="80"></label><label>العنوان بالتفصيل<textarea name="address" rows="2" required maxlength="250"></textarea></label>
  <fieldset style="border:0;padding:0">${C.delivery.map((d,i)=>`<label><input type="radio" name="delivery" value="${d.id}" ${i?'':'checked'} style="width:auto;margin-left:8px">${d.label}</label>`).join('')}</fieldset>
- <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+ <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
  <div class="pay"><b id="due"></b><div id="tot" class="note"></div><p>حوّل الإجمالي على ${C.pay.map(p=>`${esc(p.n)}:`).join('')}</p>${C.pay.map(p=>`<b>${esc(p.v)}</b>`).join('')}
  <ol class="note" style="padding-inline-start:18px;line-height:1.9"><li>حوّل المبلغ بالظبط</li><li>اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل</li><li>ابعت الطلب</li></ol>
  <label>الرقم اللي حوّلت منه<input name="payFrom" type="tel" inputmode="numeric"></label><label>أو صورة التحويل<input name="shot" type="file" accept="image/*"></label></div>
