@@ -1,5 +1,5 @@
 /* لمّة جيمز — service worker. ممنوع يلمس أي طلب أو API. */
-const V = 'lg-v7-1';
+const V = 'lg-v7-2';
 const CORE = ['./', './index.html', './style.css', './app.js', './auth.js', './theme.js', './pwa.js','./extra.js','./staff.js','./invoice.js', './config.js', './products.json', './manifest.json', './assets/favicon.png', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
