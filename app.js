@@ -110,13 +110,15 @@ function done(id,hasPre){cart={};save();try{localStorage.lg_orders=JSON.stringif
  dlg.innerHTML=`<div class="in">${XB}<div class="ok">✓</div><h2 style="text-align:center">وصل طلبك</h2><p>رقم الطلب: <b>${esc(id)}</b></p><p>الطلب قيد التأكيد. هنراجع التحويل وبعدها نأكد معاك. احتفظ برقم الطلب علشان تتابعه.</p>${hasPre?'<p class="note"><b>فيه طلب مسبق في طلبك:</b> هنأكد معاك موعد الشحن لما يتحدد.</p>':''}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${C.wa}?text=${msg}">تأكيد على واتساب</a></div>`;closeX()}
 
 /* ---- tracking ---- */
-const ST=['قيد التأكيد','مؤكد','اتشحن','اتسلّم'],LB=['وصل الطلب','تأكيد الدفع','اتشحن','اتسلّم'];
-$('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().toUpperCase(),o=$('#tres');if(!id)return;
+/* ---- tracking: رقم الطلب + الموبايل، ومراحل بتاريخها ووقتها ---- */
+$('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().toUpperCase(),ph=$('#tph').value.replace(/\D/g,''),o=$('#tres');if(!id||ph.length<10)return;
  if(!C.api){o.textContent='وضع تجريبي: الربط لسه ماتعملش.';return}
- o.innerHTML='<div class="sk"></div><div class="sk" style="width:60%"></div>';try{const r=await(await fetch(C.api+'?action=status&id='+encodeURIComponent(id))).json();
-  if(!r.ok){o.textContent='مفيش طلب بالرقم ده.';return}
+ o.innerHTML='<div class="sk"></div><div class="sk" style="width:60%"></div>';try{const r=await(await fetch(C.api+'?action=track&id='+encodeURIComponent(id)+'&phone='+encodeURIComponent(ph))).json();
+  if(!r.ok){o.textContent=r.error=='phone'?'رقم الموبايل مش مطابق للطلب ده.':'مفيش طلب بالرقم ده.';return}
   if(r.status=='مرفوض'){o.textContent='الطلب ده اتعمله رفض. كلمنا على واتساب نراجعه معاك.';return}
-  const i=Math.max(0,ST.indexOf(r.status));o.innerHTML=`<div class="stp go">${LB.map((l,k)=>`<span class="${k<=i?'on':''}">${l}</span>`).join('')}</div>${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
+  const stg=r.stages&&r.stages.length?r.stages:[{stage:'تم الاستلام',ts:r.date,by:''}];
+  const fmt=t=>{try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(x){return ''}};
+  o.innerHTML=`<div class="tl">${stg.map((g,k)=>`<div class="tlrow"><span class="tldot${k==stg.length-1?' cur':''}"></span><div><b>${esc(g.stage)}</b><span class="note">${fmt(g.ts)}</span></div></div>`).join('')}</div>${r.due?`<p class="note">المدفوع: ${Number(r.paid).toLocaleString('en-US')} ج.م · المتبقي عند الاستلام: <b>${Number(r.due).toLocaleString('en-US')} ج.م</b></p>`:''}${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
 try{const l=JSON.parse(localStorage.lg_orders||'[]').pop();if(l)$('#tid').value=l}catch(e){}
 $('#waf').href='https://wa.me/'+C.wa;if(C.wa){$('#fwa').href='https://wa.me/'+C.wa}else{$('#fwa').hidden=true;$('#waf').hidden=true}
 
@@ -146,7 +148,7 @@ const apan=$('#apan'),afab=$('#afab');
 function askShow(v){askOpen=v;apan.hidden=!v;afab.classList.toggle('on',!!v);afab.setAttribute('aria-expanded',v?'true':'false');if(v){greet();setTimeout(()=>$('#ct').focus({preventScroll:true}),60)}else clearInterval(poll)}
 afab.onclick=()=>askShow(!askOpen);$('#apx').onclick=()=>askShow(0);document.addEventListener('click',e=>{if(e.target.closest('[data-ask]'))askShow(1)});addEventListener('keydown',e=>{if(e.key=='Escape'&&askOpen)askShow(0)});
 /* ---- router ---- */
-const PAGES=['home','games','about','track','cart','login','orders','privacy'],ALIAS={shop:'games',tracking:'track',account:'login',my:'orders'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',login:'حسابي · لمّة جيمز',orders:'طلباتي · لمّة جيمز',privacy:'سياسة الخصوصية · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
+const PAGES=['home','games','about','track','cart','login','orders','privacy','returns','staff'],ALIAS={shop:'games',tracking:'track',account:'login',my:'orders',team:'staff'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',login:'حسابي · لمّة جيمز',orders:'طلباتي · لمّة جيمز',privacy:'سياسة الخصوصية · لمّة جيمز',returns:'الشحن والاسترجاع · لمّة جيمز',staff:'منطقة الفريق · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
 let curPg='';
 function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';if(k=='ask'){askShow(1);history.replaceState(null,'','#'+(curPg||'home'));return}k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
  if(pg!='pp'&&boxCtl){boxCtl.dispose();boxCtl=null}
