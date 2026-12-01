@@ -158,7 +158,7 @@ function done(id,hasPre,paid,due){cart={};save();try{localStorage.lg_orders=JSON
 $('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().toUpperCase(),ph=$('#tph').value.replace(/\D/g,''),o=$('#tres');if(!id||ph.length<10)return;
  if(!C.api){o.textContent='وضع تجريبي: الربط لسه ماتعملش.';return}
  o.innerHTML='<div class="sk"></div><div class="sk" style="width:60%"></div>';try{const r=await(await fetch(C.api+'?action=track&id='+encodeURIComponent(id)+'&phone='+encodeURIComponent(ph))).json();
-  if(!r.ok){o.textContent=r.error=='phone'?'رقم الموبايل مش مطابق للطلب ده.':'مفيش طلب بالرقم ده.';return}
+  if(!r.ok){o.textContent='رقم الطلب أو رقم الموبايل غير مطابق. راجع البيانات وجرّب تاني.';return}
   if(r.status=='مرفوض'){o.textContent='الطلب ده اتعمله رفض. كلمنا على واتساب نراجعه معاك.';return}
   const stg=r.stages&&r.stages.length?r.stages:[{stage:'تم الاستلام',ts:r.date,by:''}];
   const fmt=t=>{try{return new Date(t).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(x){return ''}};
