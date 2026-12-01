@@ -167,10 +167,10 @@
     var st = ST[o.status] || 'wait';
     var tl = '';
     var stg = (o.stages && o.stages.length) ? o.stages : [{ stage: 'تم الاستلام', ts: o.date }];
-    tl = '<div class="tl">' + stg.map(function (g, k) {
+    tl = '<div class="tlm">' + stg.map(function (g, k) {
       return '<div class="tlrow"><span class="tldot' + (k == stg.length - 1 ? ' cur' : '') + '"></span><div><b>' + esc(g.stage) + '</b><span class="note">' + dateStr(g.ts) + '</span></div></div>';
     }).join('') + '</div>';
-    var inv = (o.phone && C.api) ? C.api + '?action=invoice&id=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone) : '';
+    var inv = o.phone ? location.pathname + '#invoice?id=' + encodeURIComponent(o.id) + '&phone=' + encodeURIComponent(o.phone) : '';
     var bal = o.due ? '<p class="orditems">المدفوع: ' + Number(o.paid).toLocaleString('en-US') + ' ج.م · المتبقي عند الاستلام: <b>' + Number(o.due).toLocaleString('en-US') + ' ج.م</b></p>' : '';
     return '<div class="ord glass"><div class="ordtop"><b class="ordid">' + esc(o.id) + '</b><span class="pill ' + st + '">' + esc(o.status) + '</span></div>' +
       '<p class="orditems">' + esc(o.items) + '</p>' + bal + tl +
