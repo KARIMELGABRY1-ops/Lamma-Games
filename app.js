@@ -132,7 +132,7 @@ function checkout(){const L=lines();if(!L.length)return;
    if(r.ok&&r.list&&r.list.length){saved=r.list;renderAddrs()}
    else{flds.hidden=false;savelbl.hidden=false}
   }).catch(()=>{flds.hidden=false;savelbl.hidden=false});
- }else{flds.hidden=false;savelbl.hidden=false}
+ }else{flds.hidden=false;savelbl.hidden=true}
  const saveAddr=async()=>{
   if(!signed||!C.api||!savelbl||savelbl.hidden||!f.elements.saveaddr||!f.elements.saveaddr.checked)return;
   try{await fetch(C.api+'?action=addr_save&token='+encodeURIComponent(LGAuth.token())+'&name='+encodeURIComponent(f.elements.name.value)+'&phone='+encodeURIComponent(f.phone.value)+'&gov='+encodeURIComponent(f.gov.value)+'&city='+encodeURIComponent(f.city.value)+'&address='+encodeURIComponent(f.address.value)+'&label='+encodeURIComponent(f.city.value||'عنوان'))}catch(e){}
