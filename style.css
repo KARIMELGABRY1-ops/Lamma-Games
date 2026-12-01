@@ -286,3 +286,11 @@ html[data-th="dark"]{--mut:#C6B9A6}
 .tlrow .note{font-size:12px}
 .lfield{margin:8px 0}
 .lfield input{width:100%;padding:12px;border:1px solid #E8D9C6;border-radius:10px;font-family:inherit;font-size:15px;background:var(--card,#fff);color:inherit;box-sizing:border-box}
+
+/* address book (Amazon-style picker) */
+.addrlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 14px}
+.addrcard{display:flex;gap:10px;align-items:flex-start;border:1px solid #E8D9C6;border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--card,#fff)}
+.addrcard:has(input:checked){border-color:#C8552B;box-shadow:0 0 0 2px #C8552B22}
+.addrcard input{width:auto;margin-top:4px;flex:none}
+.addrcard span{font-size:14px;line-height:1.7}
+.addrcard .note{font-size:12px}
