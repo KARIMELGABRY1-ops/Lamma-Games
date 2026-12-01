@@ -15,7 +15,20 @@
   "age": "⁦+8⁩",
   "tag": "كوشينة الشلة المصرية",
   "img": "assets/tarbeeza-front.jpg",
-  "faces": "assets/tarbeeza-"
+  "faces": "assets/tarbeeza-",
+  "deck": {
+   "dir": "assets/cards/",
+   "n": 55,
+   "feature": [
+    33,
+    36,
+    39,
+    43,
+    51,
+    53,
+    55
+   ]
+  }
  },
  {
   "id": "sohobeya",
