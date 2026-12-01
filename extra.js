@@ -47,6 +47,7 @@
   var RATE = 0;
 
   function wireReviews(p, box) {
+      RATE = 0;
     var api = C.api;
     var list = box.querySelector('#rvlist'), avg = box.querySelector('#rvavg'), meta = box.querySelector('#rvmeta');
     function load() {
