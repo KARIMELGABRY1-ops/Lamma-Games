@@ -80,34 +80,78 @@ function renderCart(){if(!P.length)return;const L=lines();
 $('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];save()};
 $('#go').onclick=()=>checkout();
 
-/* ---- checkout ---- */
+/* ---- checkout: عنوان محفوظ (زي أمازون) + عربون 50% أو كامل ---- */
 function checkout(){const L=lines();if(!L.length)return;
- dlg.innerHTML=`<div class="in">${XB}<h2>إتمام الطلب</h2><p class="acctline" id="acctline"></p><form id="f"><label>الاسم<input name="name" required maxlength="80"></label>
+ const hasPre=L.some(l=>pre(l.p));
+ dlg.innerHTML=`<div class="in">${XB}<h2>إتمام الطلب</h2><p class="acctline" id="acctline"></p>
+ <div id="addrbox"></div>
+ <form id="f"><div id="addrfields">
+ <label>الاسم<input name="name" required maxlength="80"></label>
  <label>رقم الموبايل<input name="phone" type="tel" pattern="01[0-9]{9}" inputmode="numeric" placeholder="01xxxxxxxxx" required></label>
  <label>المحافظة<select name="gov" required><option value="">اختار</option>${Object.keys(C.gov).map(g=>`<option>${g}</option>`).join('')}</select></label>
- <label>المدينة / المنطقة<input name="city" required maxlength="80"></label><label>العنوان بالتفصيل<textarea name="address" rows="2" required maxlength="250"></textarea></label>
+ <label>المدينة / المنطقة<input name="city" required maxlength="80"></label>
+ <label>العنوان بالتفصيل<textarea name="address" rows="2" required maxlength="250"></textarea></label>
+ <label id="savelbl" hidden><input type="checkbox" name="saveaddr" style="width:auto;margin-left:8px" checked>احفظ العنوان ده في دفاتري</label>
+ </div>
  <fieldset style="border:0;padding:0">${C.delivery.map((d,i)=>`<label><input type="radio" name="delivery" value="${d.id}" ${i?'':'checked'} style="width:auto;margin-left:8px">${d.label}</label>`).join('')}</fieldset>
  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+ ${hasPre?`<div class="pay"><b>هتدفع كام دلوقتي؟</b><p class="note">الطلب فيه لعبة حجز مسبق، تقدر تحجز بعربون وتدفع الباقي عند الاستلام.</p>
+ <label><input type="radio" name="payOpt" value="half" style="width:auto;margin-left:8px" checked>عربون نص المبلغ (<span id="halfv">—</span>) والباقي عند الاستلام</label>
+ <label><input type="radio" name="payOpt" value="full" style="width:auto;margin-left:8px">المبلغ كامل (<span id="fullv">—</span>)</label></div>`:''}
  <div class="pay"><b id="due"></b><div id="tot" class="note"></div><p>حوّل الإجمالي على ${C.pay.map(p=>`${esc(p.n)}:`).join('')}</p>${C.pay.map(p=>`<b>${esc(p.v)}</b>`).join('')}
  <ol class="note" style="padding-inline-start:18px;line-height:1.9"><li>حوّل المبلغ بالظبط</li><li>اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل</li><li>ابعت الطلب</li></ol>
  <label>الرقم اللي حوّلت منه<input name="payFrom" type="tel" inputmode="numeric"></label><label>أو صورة التحويل<input name="shot" type="file" accept="image/*"></label></div>
  <p id="err" class="err" role="alert"></p><button class="btn wide">ابعت الطلب</button></form></div>`;closeX();
- const al=$('#acctline');if(al){if(window.LGAuth&&LGAuth.signed())al.innerHTML='الطلب هيتسجل في حسابك: <b>'+esc(LGAuth.email())+'</b>';else{al.innerHTML='بتطلب كضيف. <a href="#login" id="acctgo">سجّل دخول</a> علشان تلاقي طلباتك بعدين.';const ag=$('#acctgo');if(ag)ag.onclick=()=>dlg.close()}}
  const f=$('#f'),err=m=>$('#err').textContent=m;
+ const signed=!!(window.LGAuth&&LGAuth.signed());
+ const al=$('#acctline');if(al){if(signed)al.innerHTML='الطلب هيتسجل في حسابك: <b>'+esc(LGAuth.email())+'</b>';else{al.innerHTML='بتطلب كضيف. <a href="#login" id="acctgo">سجّل دخول</a> علشان تلاقي طلباتك بعدين.';const ag=$('#acctgo');if(ag)ag.onclick=()=>dlg.close()}}
  const calc=()=>{const sub=L.reduce((a,l)=>a+l.p.price*l.q,0),g=f.gov.value,ex=(C.delivery.find(d=>d.id==f.delivery.value)||{}).extra||0,fee=g?Math.max(0,(C.gov[g]||0)+ex):0;
-  $('#due').textContent=g?egp(sub+fee):egp(sub);$('#tot').textContent=g?`المنتجات ${egp(sub)} + الشحن ${egp(fee)}`:'الشحن بيتحسب بعد اختيار المحافظة';return fee};
+  const total=g?sub+fee:sub;
+  $('#due').textContent=g?egp(total):egp(sub);$('#tot').textContent=g?`المنتجات ${egp(sub)} + الشحن ${egp(fee)}`:'الشحن بيتحسب بعد اختيار المحافظة';
+  const hv=$('#halfv'),fv=$('#fullv');if(hv)hv.textContent=egp(Math.ceil(total/2));if(fv)fv.textContent=egp(total);
+  return fee};
  calc();f.onchange=calc;
+ let saved=[],pickVal='';
+ const flds=$('#addrfields'),savelbl=$('#savelbl');
+ function fill(a){f.elements.name.value=a.name||'';f.phone.value=a.phone||'';f.gov.value=a.gov||'';f.city.value=a.city||'';f.address.value=a.addr||'';calc()}
+ function pick(v){pickVal=v;
+  if(v=='new'){flds.hidden=false;savelbl.hidden=false;fill({});return}
+  const a=saved[+v];if(!a)return;fill(a);flds.hidden=true;savelbl.hidden=true}
+ function renderAddrs(){
+  const box=$('#addrbox');
+  box.innerHTML='<div class="addrlist"><b style="font-size:14px">عنوان التوصيل</b>'+
+   saved.map((a,i)=>`<label class="addrcard"><input type="radio" name="addrpick" value="${i}"><span><b>${esc(a.label||'عنوان')}</b> · ${esc(a.name)} · <span dir="ltr">${esc(a.phone)}</span><br><span class="note">${esc(a.gov)} - ${esc(a.city)} - ${esc(a.addr)}</span></span></label>`).join('')+
+   `<label class="addrcard"><input type="radio" name="addrpick" value="new"><span><b>عنوان جديد</b><br><span class="note">اكتب عنوان تاني للطلب ده</span></span></label>`+
+   '<button type="button" class="lnk" id="addredit" style="margin-top:6px">تعديل العنوان المختار</button></div>';
+  box.querySelectorAll('input[name=addrpick]').forEach(r=>r.onchange=()=>pick(r.value));
+  const ed=$('#addredit');if(ed)ed.onclick=()=>{flds.hidden=false;savelbl.hidden=false};
+  const first=box.querySelector('input[name=addrpick]');if(first){first.checked=true;pick('0')}
+ }
+ if(signed&&C.api){
+  fetch(C.api+'?action=addr_list&token='+encodeURIComponent(LGAuth.token())).then(r=>r.json()).then(r=>{
+   if(r.ok&&r.list&&r.list.length){saved=r.list;renderAddrs()}
+   else{flds.hidden=false;savelbl.hidden=false}
+  }).catch(()=>{flds.hidden=false;savelbl.hidden=false});
+ }else{flds.hidden=false;savelbl.hidden=false}
+ const saveAddr=async()=>{
+  if(!signed||!C.api||!savelbl||savelbl.hidden||!f.elements.saveaddr||!f.elements.saveaddr.checked)return;
+  try{await fetch(C.api+'?action=addr_save&token='+encodeURIComponent(LGAuth.token())+'&name='+encodeURIComponent(f.elements.name.value)+'&phone='+encodeURIComponent(f.phone.value)+'&gov='+encodeURIComponent(f.gov.value)+'&city='+encodeURIComponent(f.city.value)+'&address='+encodeURIComponent(f.address.value)+'&label='+encodeURIComponent(f.city.value||'عنوان'))}catch(e){}
+ };
  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),file=fd.get('shot'),has=file&&file.size;
   if(!fd.get('payFrom')&&!has)return err('اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل.');
   const btn=f.querySelector('button:last-child');btn.disabled=true;btn.classList.add('load');btn.textContent='بيتبعت...';err('');
-  try{const body={...Object.fromEntries([...fd].filter(([k])=>k!='shot')),items:L.map(l=>({id:l.p.id,qty:l.q})),shot:has?await shrink(file):'',stoken:(window.LGAuth&&LGAuth.token())||''};
+  try{const raw=Object.fromEntries([...fd].filter(([k])=>k!='shot'&&k!='addrpick'&&k!='saveaddr'));
+   const body={...raw,items:L.map(l=>({id:l.p.id,qty:l.q})),shot:has?await shrink(file):'',stoken:(window.LGAuth&&LGAuth.token())||''};
    const r=C.api?await(await fetch(C.api,{method:'POST',body:JSON.stringify(body)})).json():{ok:1,id:'DEMO'+Date.now().toString(36).slice(-4).toUpperCase()};
-   if(!r.ok)throw r.error;done(r.id,L.some(l=>pre(l.p)))}catch(x){err('حصلت مشكلة وطلبك ماتبعتش. جرّب تاني.');btn.disabled=false;btn.classList.remove('load');btn.textContent='ابعت الطلب'}};
+   if(!r.ok)throw r.error;
+   await saveAddr();
+   done(r.id,L.some(l=>pre(l.p)),r.paid,r.due)}catch(x){err('حصلت مشكلة وطلبك ماتبعتش. جرّب تاني.');btn.disabled=false;btn.classList.remove('load');btn.textContent='ابعت الطلب'}};
  openDlg()}
+
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
-function done(id,hasPre){cart={};save();try{localStorage.lg_orders=JSON.stringify([...JSON.parse(localStorage.lg_orders||'[]'),id])}catch(e){}
+function done(id,hasPre,paid,due){cart={};save();try{localStorage.lg_orders=JSON.stringify([...JSON.parse(localStorage.lg_orders||'[]'),id])}catch(e){}
  const msg=encodeURIComponent('أنا عملت طلب رقم '+id+' وعايز أتأكد إنه اتسجل');
- dlg.innerHTML=`<div class="in">${XB}<div class="ok">✓</div><h2 style="text-align:center">وصل طلبك</h2><p>رقم الطلب: <b>${esc(id)}</b></p><p>الطلب قيد التأكيد. هنراجع التحويل وبعدها نأكد معاك. احتفظ برقم الطلب علشان تتابعه.</p>${hasPre?'<p class="note"><b>فيه طلب مسبق في طلبك:</b> هنأكد معاك موعد الشحن لما يتحدد.</p>':''}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${C.wa}?text=${msg}">تأكيد على واتساب</a></div>`;closeX()}
+ dlg.innerHTML=`<div class="in">${XB}<div class="ok">✓</div><h2 style="text-align:center">وصل طلبك</h2><p>رقم الطلب: <b>${esc(id)}</b></p><p>الطلب قيد التأكيد. هنراجع التحويل وبعدها نأكد معاك. احتفظ برقم الطلب علشان تتابعه.</p>${due?`<p class="note">دفعت دلوقتي <b>${Number(paid).toLocaleString('en-US')} ج.م</b> عربون، والباقي <b>${Number(due).toLocaleString('en-US')} ج.م</b> عند الاستلام.</p>`:''}${hasPre?'<p class="note"><b>فيه طلب مسبق في طلبك:</b> هنأكد معاك موعد الشحن لما يتحدد.</p>':''}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${C.wa}?text=${msg}">تأكيد على واتساب</a></div>`;closeX()}
 
 /* ---- tracking ---- */
 /* ---- tracking: رقم الطلب + الموبايل، ومراحل بتاريخها ووقتها ---- */
