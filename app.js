@@ -13,10 +13,10 @@ const closeX=()=>{const x=dlg.querySelector('.x');if(x)x.onclick=()=>dlg.close()
 
 /* ---- 3D tile ---- */
 function tile(p,big){const s=document.createElement('div');s.className='stage';
- s.innerHTML=`<div class="tile ${p.theme}${big?' big':''}"><div class="l sheen"></div><div class="l dec2"></div><div class="l dec"><i></i><i></i><i></i></div><div class="tl"><small>${pre(p)?'طلب مسبق':'متاح دلوقتي'}</small><h3>${esc(p.name)}</h3></div></div>`;
+ s.innerHTML=`<div class="tile ${p.theme}${big?' big':''}"><div class="l sheen"></div><div class="l dec2"></div><div class="l dec"><i></i><i></i><i></i></div><div class="tl"><small>${pre(p)?'حجز مسبق':'متاح دلوقتي'}</small><h3>${esc(p.name)}</h3></div></div>`;
  const t=s.firstChild;if(!still){s.onpointermove=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.setProperty('--ry',(x*-16)+'deg');t.style.setProperty('--rx',(y*-12)+'deg')};s.onpointerleave=()=>{t.style.removeProperty('--ry');t.style.removeProperty('--rx')}}
  return s}
-const badge=p=>`<span class="bdg${pre(p)?' pre':''}">${pre(p)?'طلب مسبق':num(p.cards)+' كارت'}</span>`;
+const badge=p=>`<span class="bdg${pre(p)?' pre':''}">${pre(p)?'حجز مسبق':num(p.cards)+' كارت'}</span>`;
 
 /* ---- cards ---- */
 const cover=p=>p.img?`<a class="stage cover" href="#${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"><span class="mini" data-faces="${p.faces||''}"></span></a>`:'';
@@ -29,6 +29,17 @@ function grid(f=''){const g=$('#grid');g.innerHTML='';
  if(!g.children.length)g.innerHTML='<p class="empty">مفيش لعبة بالاسم ده.</p>'}
 $('#q').oninput=e=>{grid(e.target.value.trim());mountMinis()};
 function feat(){const p=P.find(x=>x.featured)||P[0];if(!p)return;const f=$('#feat');f.innerHTML='';const c=card(p),w=document.createElement('div');w.className='fi';c.querySelectorAll('.meta').forEach(x=>w.append(x));c.append(w);f.append(c)}
+
+function homeFill(){const T=P.find(x=>x.id=='tarbeeza')||P[0];
+ if(T&&T.img)$('#hcov').innerHTML=cover(T);
+ if(T&&T.deck){$('#tzc').innerHTML=T.deck.feature.filter(n=>n!=51&&n!=53).slice(0,4).map((n,i)=>`<img loading="lazy" alt="" style="--i:${i}" src="${T.deck.dir}c-${String(n).padStart(2,'0')}.jpg">`).join('')}else $('#tz').hidden=true;
+ const pr=P.filter(pre),pw=$('#pre');if(pr.length){pr.forEach(p=>pw.append(card(p)))}else{pw.previousElementSibling.hidden=true;pw.hidden=true}
+ const g=Object.values(C.gov),lo=Math.min(...g),hi=Math.max(...g),pk=C.delivery.find(d=>d.extra<0),pv=C.pay[0];
+ const shipTxt=`الشحن لحد البيت من ${egp(lo)} لـ ${egp(hi)} حسب المحافظة.${pk?` الاستلام من مكتب شحن أرخص بـ ${egp(-pk.extra)}.`:''} السعر بيظهر بالظبط في السلة.`,payTxt=`${pv.n} على رقم ${pv.v}. حوّل المبلغ واكتب الرقم اللي حوّلت منه.`;
+ $('#info').innerHTML=`<div class="glass rvs"><h3>الشحن</h3><p>${shipTxt}</p></div><div class="glass rvs"><h3>الدفع</h3><p>${payTxt}</p></div>`;
+ $('#fq-ship').textContent=shipTxt;$('#fq-pay').textContent=payTxt;
+ $('#rc').onclick=()=>{const d=T&&T.deck?T.deck.dir:'assets/cards/';dlg.innerHTML=`<div class="in">${XB}<h2>كارت الملخص</h2><img class="rimg" alt="كارت ملخص طربيزة" src="${d}c-55.jpg"></div>`;closeX();openDlg()};
+ document.querySelectorAll('.rvs').forEach(e=>io?io.observe(e):e.classList.add('in'))}
 
 /* ---- deck: open box, fan of cards, gallery ---- */
 function deckUI(p){const o=$('#opn'),w=$('#fanw'),D=p.deck;let on=0;
@@ -106,7 +117,7 @@ $('#tf').onsubmit=async e=>{e.preventDefault();const id=$('#tid').value.trim().t
   if(r.status=='مرفوض'){o.textContent='الطلب ده اتعمله رفض. كلمنا على واتساب نراجعه معاك.';return}
   const i=Math.max(0,ST.indexOf(r.status));o.innerHTML=`<div class="stp go">${LB.map((l,k)=>`<span class="${k<=i?'on':''}">${l}</span>`).join('')}</div>${r.kind=='طلب مسبق'||r.kind=='مختلط'?'<p class="note">فيه طلب مسبق في الطلب ده.</p>':''}`}catch(x){o.textContent='حصلت مشكلة. جرّب تاني.'}};
 try{const l=JSON.parse(localStorage.lg_orders||'[]').pop();if(l)$('#tid').value=l}catch(e){}
-$('#waf').href='https://wa.me/'+C.wa;
+$('#waf').href='https://wa.me/'+C.wa;if(C.wa){$('#fwa').href='https://wa.me/'+C.wa}else{$('#fwa').hidden=true;$('#waf').hidden=true}
 
 /* ---- chat ---- */
 const msgs=$('#msgs');let cid=localStorage.lg_cid||(localStorage.lg_cid='C'+Math.random().toString(36).slice(2,10)),pend=0,poll;
@@ -115,37 +126,39 @@ const norm=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace
 function auto(t){const n=norm(t);
  const gv=Object.keys(C.gov).find(g=>n.includes(norm(g).replace(/^ال/,'')));if(gv&&/(شحن|توصيل|بكام|كام)/.test(n))return `الشحن لـ${gv}: ${egp(C.gov[gv])} (توصيل لحد البيت). الاستلام من مكتب شحن أرخص بـ ${egp(15)}.`;
  const pg=P.find(p=>n.includes(norm(p.name).replace(/^ال/,'')));
- if(pg&&/(سعر|بكام|كام|ثمن)/.test(n))return `${pg.name}: ${egp(pg.price)}${pre(pg)?' (طلب مسبق)':''}.`;
+ if(pg&&/(سعر|بكام|كام|ثمن)/.test(n))return `${pg.name}: ${egp(pg.price)}${pre(pg)?' (حجز مسبق)':''}.`;
  if(pg&&/(كارت|كروت|عدد|فيها ايه|ايه)/.test(n))return `${pg.name}: ${pg.desc}`;
  if(/(ادفع|دفع|فودافون|تحويل)/.test(n))return `الدفع فودافون كاش على ${C.pay[0].v}. بعد التحويل اكتب الرقم اللي حوّلت منه أو ارفع صورة التحويل في صفحة الطلب.`;
  if(/(تتبع|طلبي|اوردر|طلب)/.test(n)&&/(فين|تتبع|حاله|حالة)/.test(n))return 'تقدر تتبع طلبك من قسم "تتبع طلبي" برقم الطلب اللي ظهرلك بعد الإرسال.';
  if(/(الالعاب|عندكم|متاح|ايه اللي)/.test(n))return 'عندنا: '+P.map(p=>`${p.name} (${egp(p.price)})`).join('، ')+'.';
  return null}
-const greet=()=>{if(!msgs.children.length)say('أهلاً! اسألني عن الأسعار والشحن والدفع. لو سؤالك مش عندي هبعته لفريق لمّة ونرد عليك هنا.');if(pend)startPoll()};
+let askOpen=0;const greet=()=>{if(!msgs.children.length)say('أهلاً! اسألني عن الأسعار والشحن والدفع. لو سؤالك مش عندي هبعته لفريق لمّة ونرد عليك هنا.');if(pend)startPoll()};
 $('#cf').onsubmit=async e=>{e.preventDefault();const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';say(t,1);const a=auto(t);if(a)return say(a);
  if(!C.api)return say('الشات مع الفريق لسه مش متفعل.');
  try{const r=await(await fetch(C.api,{method:'POST',body:JSON.stringify({action:'chat',cid,text:t,who:''})})).json();
   if(!r.ok)return say(r.error=='limit'?'بعتّ كذا سؤال، استنى الرد وبعدين كمّل.':'حصلت مشكلة. جرّب تاني.');
   say('وصل سؤالك للفريق. هنرد عليك هنا خلال دقايق، وممكن ياخد وقت لو إحنا مش متاحين.');pend++;startPoll()}catch(x){say('حصلت مشكلة. جرّب تاني.')}};
 const seen=new Set(JSON.parse(localStorage.lg_seen||'[]'));
-function startPoll(){clearInterval(poll);if(!C.api)return;const go=async()=>{if(location.hash!='#ask')return;try{const r=await(await fetch(C.api+'?action=chat_poll&cid='+cid)).json();(r.replies||[]).forEach(x=>{const k=x.q+'|'+x.a;if(!seen.has(k)){seen.add(k);localStorage.lg_seen=JSON.stringify([...seen]);say(x.a);pend=Math.max(0,pend-1)}});if(!pend)clearInterval(poll)}catch(e){}};go();poll=setInterval(go,20000)}
+function startPoll(){clearInterval(poll);if(!C.api)return;const go=async()=>{if(!askOpen)return;try{const r=await(await fetch(C.api+'?action=chat_poll&cid='+cid)).json();(r.replies||[]).forEach(x=>{const k=x.q+'|'+x.a;if(!seen.has(k)){seen.add(k);localStorage.lg_seen=JSON.stringify([...seen]);say(x.a);pend=Math.max(0,pend-1)}});if(!pend)clearInterval(poll)}catch(e){}};go();poll=setInterval(go,20000)}
 
+const apan=$('#apan'),afab=$('#afab');
+function askShow(v){askOpen=v;apan.hidden=!v;afab.classList.toggle('on',!!v);afab.setAttribute('aria-expanded',v?'true':'false');if(v){greet();setTimeout(()=>$('#ct').focus({preventScroll:true}),60)}else clearInterval(poll)}
+afab.onclick=()=>askShow(!askOpen);$('#apx').onclick=()=>askShow(0);document.addEventListener('click',e=>{if(e.target.closest('[data-ask]'))askShow(1)});addEventListener('keydown',e=>{if(e.key=='Escape'&&askOpen)askShow(0)});
 /* ---- router ---- */
-const PAGES=['home','games','about','track','cart','ask'],ALIAS={shop:'games',tracking:'track'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
+const PAGES=['home','games','about','track','cart'],ALIAS={shop:'games',tracking:'track'},TT={home:'لمّة جيمز - Lamma Games',games:'الألعاب · لمّة جيمز',about:'عنّا · لمّة جيمز',track:'تتبع طلبي · لمّة جيمز',cart:'السلة · لمّة جيمز',ask:'اسأل لمّة · لمّة جيمز'};
 let curPg='';
-function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
+function route(){let k=decodeURIComponent(location.hash.slice(1))||'home';if(k=='ask'){askShow(1);history.replaceState(null,'','#'+(curPg||'home'));return}k=ALIAS[k]||k;const p=P.find(x=>x.id==k);const pg=p?'pp':(PAGES.includes(k)?k:'home');
  if(pg!='pp'&&boxCtl){boxCtl.dispose();boxCtl=null}
- if(pg=='pp')renderPP(p);if(pg=='ask')greet();
+ if(pg=='pp')renderPP(p);
  document.querySelectorAll('.page').forEach(s=>{const on=s.id=='pg-'+pg;s.hidden=!on;if(on&&curPg!=k){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
  const nk=p?'games':pg;document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k==nk));
  document.title=p?p.name+' · لمّة جيمز':TT[pg];if(pg=='home'||pg=='games')setTimeout(mountMinis,60);else killMinis();if(curPg!=k)scrollTo(0,0);curPg=k;revealScan()}
 addEventListener('hashchange',route);
-fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];grid();feat();save();route()});
+fetch('products.json').then(r=>r.json()).then(d=>{P=d;for(const i in cart)if(!P.find(p=>p.id==i))delete cart[i];grid();feat();homeFill();save();route()});
 
 /* ---- reveals + motion ---- */
 const revealScan=()=>{};
 const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12}):null;
 const ro=new MutationObserver(()=>document.querySelectorAll('#grid .card:not(.rv),#feat .card:not(.rv)').forEach((c,i)=>{c.classList.add('rv');c.style.transitionDelay=(i*80)+'ms';io?io.observe(c):c.classList.add('in')}));ro.observe($('#grid'),{childList:true});ro.observe($('#feat'),{childList:true});
 window.addEventListener('load',()=>{if(still||!window.gsap)return;
- gsap.from('.hero h1,.hero p,.hero .btn',{y:24,opacity:0,duration:.7,stagger:.12,ease:'power3.out'});
  if(window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);gsap.to('.b1',{y:180,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}});gsap.to('.b2',{y:-160,scrollTrigger:{scrub:.6,trigger:document.body,start:'top top',end:'bottom bottom'}})}});
